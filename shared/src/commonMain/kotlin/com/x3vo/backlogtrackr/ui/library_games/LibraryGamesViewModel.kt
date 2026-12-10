@@ -2,11 +2,12 @@ package com.x3vo.backlogtrackr.ui.library_games
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.x3vo.backlogtrackr.domain.model.DefaultPlatforms
-import com.x3vo.backlogtrackr.domain.model.GameAttribute
 import com.x3vo.backlogtrackr.domain.model.LibraryGameDetailModel
-import com.x3vo.backlogtrackr.domain.model.toPlatformModel
 import com.x3vo.backlogtrackr.room.BacklogTrackrDBRepository
+import com.x3vo.backlogtrackr.room.game_attribute_settings.GameAttributeRepository
+import com.x3vo.backlogtrackr.room.game_attribute_settings.GameProgressModel
+import com.x3vo.backlogtrackr.room.game_attribute_settings.PCStoreModel
+import com.x3vo.backlogtrackr.room.game_attribute_settings.PlatformModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -16,6 +17,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 
 class LibraryGamesViewModel(
+    private val gameAttributeRepository: GameAttributeRepository,
     private val repository: BacklogTrackrDBRepository
 ) : ViewModel() {
 
@@ -33,9 +35,9 @@ class LibraryGamesViewModel(
 
 
     val filterUiState: StateFlow<FilterUiState> = combine(
-        repository.allPlatformsFlow,
-        repository.allGameProgressOptionsFlow,
-        repository.allPCStoresFlow,
+        gameAttributeRepository.allAvailablePlatforms,
+        gameAttributeRepository.allAvailableProgressStates,
+        gameAttributeRepository.allAvailablePCStores,
         _filterUiState
     ) { allPlatforms, allProgressStates, allPcStores, filterUiState ->
         filterUiState.copy(
@@ -75,7 +77,7 @@ class LibraryGamesViewModel(
                     //if a platform of a game is inside the platform filters set then it should be shown, more complex for pc case
                     if (platformFilters.contains(platform)) {
                         //if the current platform is pc and there are pc store filters, then also filter by those
-                        if(platform == DefaultPlatforms.PC.toPlatformModel() && pcStoreFilters.isNotEmpty()) {
+                        if(gameAttributeRepository.isPCPlatform(platform) && pcStoreFilters.isNotEmpty()) {
                             game.pcStores.any { pcStore ->
                                 pcStoreFilters.contains(pcStore)
                             }
@@ -128,7 +130,7 @@ class LibraryGamesViewModel(
 
 
 
-    fun onPlatformFilterSelected(platformFilter: GameAttribute.PlatformModel) {
+    fun onPlatformFilterSelected(platformFilter: PlatformModel) {
         _filterUiState.update { currentUiState ->
             val updatedPlatformFilter = if (currentUiState.selectedPlatformFilters.contains(platformFilter)) { // if filter is already in the set remove it, otherwise add it
                 currentUiState.selectedPlatformFilters - platformFilter
@@ -136,7 +138,7 @@ class LibraryGamesViewModel(
                 currentUiState.selectedPlatformFilters + platformFilter
             }
 
-            val updatedPcStoreFilter = if(platformFilter == DefaultPlatforms.PC.toPlatformModel() && currentUiState.selectedPlatformFilters.contains(platformFilter)) {
+            val updatedPcStoreFilter = if(gameAttributeRepository.isPCPlatform(platformFilter) && currentUiState.selectedPlatformFilters.contains(platformFilter)) {
                 emptySet()
             } else {
                 currentUiState.selectedPcStoreFilters
@@ -146,7 +148,7 @@ class LibraryGamesViewModel(
 
     }
 
-    fun onProgressFilterSelected(progressFilter: GameAttribute.GameProgressModel) {
+    fun onProgressFilterSelected(progressFilter: GameProgressModel) {
         _filterUiState.update { currentUiState ->
             val updatedProgressFilter  = if (currentUiState.selectedProgressStateFilters.contains(progressFilter)) { // if filter is already in the set remove it, otherwise add it
                 currentUiState.selectedProgressStateFilters - progressFilter
@@ -157,7 +159,10 @@ class LibraryGamesViewModel(
         }
     }
 
-    fun onPcStoreFilterSelected(pcStoreFilter: GameAttribute.PCStoreModel) {
+    fun isPcSelected(platform: PlatformModel) : Boolean = gameAttributeRepository.isPCPlatform(platform)
+    fun isPcSelectedSet(platforms: Set<PlatformModel>) : Boolean = gameAttributeRepository.isPCPlatform(platforms)
+
+    fun onPcStoreFilterSelected(pcStoreFilter: PCStoreModel) {
         _filterUiState.update { currentUiState ->
             val updatedPcStoreFilter = if(currentUiState.selectedPcStoreFilters.contains(pcStoreFilter)) {
                 currentUiState.selectedPcStoreFilters - pcStoreFilter
@@ -189,12 +194,12 @@ class LibraryGamesViewModel(
 }
 
 data class FilterUiState(
-    val availablePlatforms: Set<GameAttribute.PlatformModel> = emptySet(),
-    val selectedPlatformFilters: Set<GameAttribute.PlatformModel> = emptySet(),
-    val availableProgressStates: Set<GameAttribute.GameProgressModel> = emptySet(),
-    val selectedProgressStateFilters: Set<GameAttribute.GameProgressModel> = emptySet(),
-    val availablePcStores: Set<GameAttribute.PCStoreModel> = emptySet(),
-    val selectedPcStoreFilters: Set<GameAttribute.PCStoreModel> = emptySet(),
+    val availablePlatforms: Set<PlatformModel> = emptySet(),
+    val selectedPlatformFilters: Set<PlatformModel> = emptySet(),
+    val availableProgressStates: Set<GameProgressModel> = emptySet(),
+    val selectedProgressStateFilters: Set<GameProgressModel> = emptySet(),
+    val availablePcStores: Set<PCStoreModel> = emptySet(),
+    val selectedPcStoreFilters: Set<PCStoreModel> = emptySet(),
     val availableSortOptions: Set<BacklogTrackrDBRepository.SortOptions> = emptySet(),
     val selectedSortOption: BacklogTrackrDBRepository.SortOptions = BacklogTrackrDBRepository.SortOptions.NAME,
     val availableOrderOptions: Set<BacklogTrackrDBRepository.OrderOptions> = emptySet(),

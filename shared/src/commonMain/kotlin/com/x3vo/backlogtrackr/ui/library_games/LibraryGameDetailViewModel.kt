@@ -2,13 +2,14 @@ package com.x3vo.backlogtrackr.ui.library_games
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.x3vo.backlogtrackr.domain.model.DefaultGameProgress
-import com.x3vo.backlogtrackr.domain.model.DefaultPlatforms
-import com.x3vo.backlogtrackr.domain.model.GameAttribute
 import com.x3vo.backlogtrackr.domain.model.LibraryGameDetailModel
-import com.x3vo.backlogtrackr.domain.model.toGameProgressModel
-import com.x3vo.backlogtrackr.domain.model.toPlatformModel
 import com.x3vo.backlogtrackr.room.BacklogTrackrDBRepository
+import com.x3vo.backlogtrackr.room.game_attribute_settings.DefaultGameProgress
+import com.x3vo.backlogtrackr.room.game_attribute_settings.GameAttributeRepository
+import com.x3vo.backlogtrackr.room.game_attribute_settings.GameProgressModel
+import com.x3vo.backlogtrackr.room.game_attribute_settings.PCStoreModel
+import com.x3vo.backlogtrackr.room.game_attribute_settings.PlatformModel
+import com.x3vo.backlogtrackr.room.game_attribute_settings.toGameProgressModel
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -18,10 +19,10 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlin.collections.plus
 
 class LibraryGameDetailViewModel (
     private val gameId: Long,
+    private val gameAttributeRepository: GameAttributeRepository,
     private val backlogTrackrDBRepository: BacklogTrackrDBRepository
 ): ViewModel()
 {
@@ -60,21 +61,21 @@ class LibraryGameDetailViewModel (
 
     private fun observePlatforms() {
         viewModelScope.launch {
-            backlogTrackrDBRepository.allPlatformsFlow.collect { platforms ->
+            gameAttributeRepository.allAvailablePlatforms.collect { platforms ->
                 _libraryGameOptions.update { it.copy(availablePlatforms = platforms) }
             }
         }
     }
     private fun observePcStores() {
         viewModelScope.launch {
-            backlogTrackrDBRepository.allPCStoresFlow.collect { stores ->
+            gameAttributeRepository.allAvailablePCStores.collect { stores ->
                 _libraryGameOptions.update { it.copy(availablePcStores = stores) }
             }
         }
     }
     private fun observeProgressOptions() {
         viewModelScope.launch {
-            backlogTrackrDBRepository.allGameProgressOptionsFlow.collect { progressOptions ->
+            gameAttributeRepository.allAvailableProgressStates.collect { progressOptions ->
                 _libraryGameOptions.update { it.copy(availableProgressOptions = progressOptions) }
             }
         }
@@ -86,20 +87,22 @@ class LibraryGameDetailViewModel (
         }
     }
 
-    fun updatePlatformSelection(platform: GameAttribute.PlatformModel, selected: Boolean) {
+    fun updatePlatformSelection(platform: PlatformModel, selected: Boolean) {
         _libraryGameOptions.update { state ->
             val updatedPlatformSelections = if(selected) {
                 state.selectedPlatforms + platform
             } else {
                 state.selectedPlatforms - platform
             }
-            val pcStores = if (updatedPlatformSelections.contains(DefaultPlatforms.PC.toPlatformModel()))
+            val pcStores = if (gameAttributeRepository.isPCPlatform(updatedPlatformSelections))
                 state.selectedStores else emptySet()
             state.copy(selectedPlatforms = updatedPlatformSelections, selectedStores = pcStores)
         }
     }
 
-    fun updatePcStoreSelection(store: GameAttribute.PCStoreModel, selected: Boolean) {
+    fun isPcSelected(platforms: Set<PlatformModel>) : Boolean = gameAttributeRepository.isPCPlatform(platforms)
+
+    fun updatePcStoreSelection(store: PCStoreModel, selected: Boolean) {
         _libraryGameOptions.update { state ->
             val updatedStoreSelections = if (selected) {
                 state.selectedStores + store
@@ -110,7 +113,7 @@ class LibraryGameDetailViewModel (
         }
     }
 
-    fun updateProgressSelection(progress: GameAttribute.GameProgressModel) {
+    fun updateProgressSelection(progress: GameProgressModel) {
         _libraryGameOptions.update { state ->
             state.copy(selectedProgressOption = progress)
         }
@@ -152,11 +155,11 @@ class LibraryGameDetailViewModel (
 }
 
 data class LibraryGameDetailOptions(
-    val availablePlatforms: Set<GameAttribute.PlatformModel> = emptySet(),
-    val availablePcStores: Set<GameAttribute.PCStoreModel> = emptySet(),
-    val availableProgressOptions: Set<GameAttribute.GameProgressModel> = emptySet(),
+    val availablePlatforms: Set<PlatformModel> = emptySet(),
+    val availablePcStores: Set<PCStoreModel> = emptySet(),
+    val availableProgressOptions: Set<GameProgressModel> = emptySet(),
     val isOwned: Boolean = true,
-    val selectedPlatforms: Set<GameAttribute.PlatformModel> = emptySet(),
-    val selectedStores: Set<GameAttribute.PCStoreModel> = emptySet(),
-    val selectedProgressOption: GameAttribute.GameProgressModel = DefaultGameProgress.IN_PROGRESS.toGameProgressModel()
+    val selectedPlatforms: Set<PlatformModel> = emptySet(),
+    val selectedStores: Set<PCStoreModel> = emptySet(),
+    val selectedProgressOption: GameProgressModel = DefaultGameProgress.IN_PROGRESS.toGameProgressModel()
 )

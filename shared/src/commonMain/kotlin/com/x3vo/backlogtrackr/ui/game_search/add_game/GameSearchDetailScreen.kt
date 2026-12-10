@@ -44,13 +44,10 @@ import backlogtrackr.shared.generated.resources.Res
 import backlogtrackr.shared.generated.resources.ic_broken_image
 import backlogtrackr.shared.generated.resources.loading_img
 import coil3.compose.AsyncImage
-import com.x3vo.backlogtrackr.domain.model.DefaultGameProgressSet
-import com.x3vo.backlogtrackr.domain.model.DefaultPCStoresSet
-import com.x3vo.backlogtrackr.domain.model.DefaultPlatforms
-import com.x3vo.backlogtrackr.domain.model.DefaultPlatformsSet
-import com.x3vo.backlogtrackr.domain.model.GameAttribute
 import com.x3vo.backlogtrackr.domain.model.GameSearchObject
-import com.x3vo.backlogtrackr.domain.model.toPlatformModel
+import com.x3vo.backlogtrackr.room.game_attribute_settings.GameProgressModel
+import com.x3vo.backlogtrackr.room.game_attribute_settings.PCStoreModel
+import com.x3vo.backlogtrackr.room.game_attribute_settings.PlatformModel
 import com.x3vo.backlogtrackr.ui.common.components.BasicDataUiState
 import com.x3vo.backlogtrackr.ui.common.screen.ScreenWithBackNav
 import com.x3vo.backlogtrackr.ui.common.screen.StatefulContent
@@ -92,6 +89,7 @@ fun GameSearchDetailScreen(
         userSelectionsState = userSelectionsState,
         onOwnershipUpdate = viewModel::updateOwnership,
         onPlatformSelection = viewModel::updatePlatformSelections,
+        isPcPlatform = viewModel::isPcPlatform,
         onPcStoreSelection = viewModel::updatePcStoreSelections,
         onProgressSelection = viewModel::updateProgressSelection,
         handleBackNavigation = handleBackNavigation,
@@ -107,9 +105,10 @@ private fun GameSearchDetailContent(
     gameDetailsState: BasicDataUiState<GameSearchObject>,
     userSelectionsState: UserSelectionsState,
     onOwnershipUpdate: (Boolean) -> Unit = {},
-    onPlatformSelection: (GameAttribute.PlatformModel, Boolean) -> Unit = { _, _ -> },
-    onPcStoreSelection: (GameAttribute.PCStoreModel, Boolean) -> Unit = { _, _ -> },
-    onProgressSelection: (GameAttribute.GameProgressModel) -> Unit = {},
+    onPlatformSelection: (PlatformModel, Boolean) -> Unit = { _, _ -> },
+    isPcPlatform: (Set<PlatformModel>) -> Boolean = { _ -> false },
+    onPcStoreSelection: (PCStoreModel, Boolean) -> Unit = { _, _ -> },
+    onProgressSelection: (GameProgressModel) -> Unit = {},
     handleBackNavigation: () -> Unit = {},
     addGameHandler: () -> Unit = {},
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
@@ -225,7 +224,7 @@ private fun GameSearchDetailContent(
                                 }
                             }
 
-                            if (userSelectionsState.selectedPlatforms.contains(DefaultPlatforms.PC.toPlatformModel()) && userSelectionsState.availablePcStores.isNotEmpty()) {
+                            if (isPcPlatform(userSelectionsState.selectedPlatforms) && userSelectionsState.availablePcStores.isNotEmpty()) {
                                 Text(
                                     text = "Which PC stores?",
                                     style = MaterialTheme.typography.bodyMedium,
@@ -314,10 +313,10 @@ private fun GameSearchDetailScreenPreview() {
             )
         ),
         userSelectionsState = UserSelectionsState(
-            availablePlatforms = DefaultPlatformsSet,
-            availablePcStores = DefaultPCStoresSet,
-            availableProgressOptions = DefaultGameProgressSet,
-            selectedPlatforms = setOf(DefaultPlatforms.PC.toPlatformModel()),
+            availablePlatforms = emptySet(),
+            availablePcStores = emptySet(),
+            availableProgressOptions = emptySet(),
+            selectedPlatforms = emptySet(),
             isOwned = true
         )
     )

@@ -2,16 +2,17 @@ package com.x3vo.backlogtrackr.ui.game_search.add_game
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.x3vo.backlogtrackr.domain.model.DefaultGameProgress
-import com.x3vo.backlogtrackr.domain.model.DefaultPlatforms
-import com.x3vo.backlogtrackr.domain.model.GameAttribute
 import com.x3vo.backlogtrackr.domain.model.GameSearchObject
-import com.x3vo.backlogtrackr.domain.model.toGameProgressModel
-import com.x3vo.backlogtrackr.domain.model.toPlatformModel
 import com.x3vo.backlogtrackr.network.BacklogAPIRepository
 import com.x3vo.backlogtrackr.network.utils.Resource
 import com.x3vo.backlogtrackr.room.BacklogTrackrDBRepository
 import com.x3vo.backlogtrackr.room.LibraryGame.LibraryGameEntity
+import com.x3vo.backlogtrackr.room.game_attribute_settings.DefaultGameProgress
+import com.x3vo.backlogtrackr.room.game_attribute_settings.GameAttributeRepository
+import com.x3vo.backlogtrackr.room.game_attribute_settings.GameProgressModel
+import com.x3vo.backlogtrackr.room.game_attribute_settings.PCStoreModel
+import com.x3vo.backlogtrackr.room.game_attribute_settings.PlatformModel
+import com.x3vo.backlogtrackr.room.game_attribute_settings.toGameProgressModel
 import com.x3vo.backlogtrackr.ui.common.components.BasicDataUiState
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -26,6 +27,7 @@ import kotlin.time.Clock
 class GameSearchDetailViewModel(
     private val gameId: String,
     private val backlogAPIRepository: BacklogAPIRepository,
+    private val gameAttributeRepository: GameAttributeRepository,
     private val backlogTrackrDBRepository: BacklogTrackrDBRepository
 ): ViewModel() {
     private val _gameAddEvent = MutableSharedFlow<GameAddEvent>()
@@ -85,7 +87,7 @@ class GameSearchDetailViewModel(
 
     private fun observePlatforms() {
         viewModelScope.launch {
-            backlogTrackrDBRepository.allPlatformsFlow.collect { platforms ->
+            gameAttributeRepository.allAvailablePlatforms.collect { platforms ->
                 _selectionsState.update { it.copy(availablePlatforms = platforms) }
             }
         }
@@ -93,7 +95,7 @@ class GameSearchDetailViewModel(
 
     private fun observePcStores() {
         viewModelScope.launch {
-            backlogTrackrDBRepository.allPCStoresFlow.collect { stores ->
+            gameAttributeRepository.allAvailablePCStores.collect { stores ->
                 _selectionsState.update { it.copy(availablePcStores = stores) }
             }
         }
@@ -101,7 +103,7 @@ class GameSearchDetailViewModel(
 
     private fun observeGameProgressOptions() {
         viewModelScope.launch {
-            backlogTrackrDBRepository.allGameProgressOptionsFlow.collect { progressOptions ->
+            gameAttributeRepository.allAvailableProgressStates.collect { progressOptions ->
                 _selectionsState.update { state ->
                     state.copy(
                         availableProgressOptions = progressOptions,
@@ -117,21 +119,23 @@ class GameSearchDetailViewModel(
         _selectionsState.update { it.copy(isOwned = owned) }
     }
 
-    fun updatePlatformSelections(platform: GameAttribute.PlatformModel, selected: Boolean) {
+    fun updatePlatformSelections(platform: PlatformModel, selected: Boolean) {
         _selectionsState.update { state ->
-            val updatedPlatformSelections:Set<GameAttribute.PlatformModel> = if (selected) {
+            val updatedPlatformSelections:Set<PlatformModel> = if (selected) {
                 state.selectedPlatforms + platform
             } else {
                 state.selectedPlatforms - platform
             }
             // If PC is not selected, then the pc stores list should be empty
-            val pcStores = if (updatedPlatformSelections.contains(DefaultPlatforms.PC.toPlatformModel()))
+            val pcStores = if (gameAttributeRepository.isPCPlatform(updatedPlatformSelections))
                 state.selectedStores else emptySet()
             state.copy(selectedPlatforms = updatedPlatformSelections, selectedStores = pcStores)
         }
     }
 
-    fun updatePcStoreSelections(store: GameAttribute.PCStoreModel, selected: Boolean) {
+    fun isPcPlatform(platformModels: Set<PlatformModel>): Boolean = gameAttributeRepository.isPCPlatform(platformModels)
+
+    fun updatePcStoreSelections(store: PCStoreModel, selected: Boolean) {
         _selectionsState.update { state ->
             val updatedStoreSelections = if (selected) {
                 state.selectedStores + store
@@ -142,7 +146,7 @@ class GameSearchDetailViewModel(
         }
     }
 
-    fun updateProgressSelection(progress: GameAttribute.GameProgressModel) {
+    fun updateProgressSelection(progress: GameProgressModel) {
         _selectionsState.update { state ->
             state.copy(selectedProgressOption = progress)
         }
@@ -168,7 +172,7 @@ class GameSearchDetailViewModel(
             )
 
             val platformsList = userSelections.selectedPlatforms.toList()
-            val storesList = if(userSelections.selectedPlatforms.contains(DefaultPlatforms.PC.toPlatformModel())) userSelections.selectedStores.toList() else emptyList()
+            val storesList = if(gameAttributeRepository.isPCPlatform(userSelections.selectedPlatforms)) userSelections.selectedStores.toList() else emptyList()
             if (backlogTrackrDBRepository.checkIfGameExistsInLibrary(gameEntity.gameId)) {
                 _gameAddEvent.emit(GameAddEvent(message = "Game already exists in library"))
             } else {
@@ -184,13 +188,13 @@ class GameSearchDetailViewModel(
 }
 
 data class UserSelectionsState(
-    val availablePlatforms: Set<GameAttribute.PlatformModel> = emptySet(),
-    val availablePcStores: Set<GameAttribute.PCStoreModel> = emptySet(),
-    val availableProgressOptions: Set<GameAttribute.GameProgressModel> = emptySet(),
+    val availablePlatforms: Set<PlatformModel> = emptySet(),
+    val availablePcStores: Set<PCStoreModel> = emptySet(),
+    val availableProgressOptions: Set<GameProgressModel> = emptySet(),
     val isOwned: Boolean = true,
-    val selectedPlatforms: Set<GameAttribute.PlatformModel> = emptySet(),
-    val selectedStores: Set<GameAttribute.PCStoreModel> = emptySet(),
-    val selectedProgressOption: GameAttribute.GameProgressModel = DefaultGameProgress.NOT_STARTED.toGameProgressModel()
+    val selectedPlatforms: Set<PlatformModel> = emptySet(),
+    val selectedStores: Set<PCStoreModel> = emptySet(),
+    val selectedProgressOption: GameProgressModel = DefaultGameProgress.NOT_STARTED.toGameProgressModel()
 )
 
 data class GameAddEvent (

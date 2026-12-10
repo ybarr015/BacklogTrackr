@@ -3,17 +3,18 @@ package com.x3vo.backlogtrackr.koin
 import androidx.room3.RoomDatabase
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import com.x3vo.backlogtrackr.auth.AuthRepository
-import com.x3vo.backlogtrackr.network.auth.BackLogAuthAPIService
 import com.x3vo.backlogtrackr.network.BacklogAPIRepository
+import com.x3vo.backlogtrackr.network.auth.BackLogAuthAPIService
 import com.x3vo.backlogtrackr.room.BacklogTrackrDBRepository
 import com.x3vo.backlogtrackr.room.BacklogTrackrDatabase
+import com.x3vo.backlogtrackr.room.game_attribute_settings.GameAttributeRepository
 import com.x3vo.backlogtrackr.ui.BacklogApi
-import com.x3vo.backlogtrackr.ui.settings.auth.AuthViewModel
-import com.x3vo.backlogtrackr.ui.settings.gameprogressoptions.GameProgressSettingsViewModel
 import com.x3vo.backlogtrackr.ui.game_search.add_game.GameSearchDetailViewModel
 import com.x3vo.backlogtrackr.ui.game_search.search_games.GameSearchViewModel
 import com.x3vo.backlogtrackr.ui.library_games.LibraryGameDetailViewModel
 import com.x3vo.backlogtrackr.ui.library_games.LibraryGamesViewModel
+import com.x3vo.backlogtrackr.ui.settings.auth.AuthViewModel
+import com.x3vo.backlogtrackr.ui.settings.gameprogressoptions.GameProgressSettingsViewModel
 import com.x3vo.backlogtrackr.ui.settings.platforms.PlatformViewModel
 import com.x3vo.backlogtrackr.ui.settings.stores.StoresSettingsViewModel
 import io.ktor.client.HttpClient
@@ -134,8 +135,14 @@ val appModule = module{
     single { get<BacklogTrackrDatabase>().getPCStoreDAO() }
     single { get<BacklogTrackrDatabase>().getGameProgressOptionsDao() }
     single { get<BacklogTrackrDatabase>().getLibraryGameDao() }
-    single { BacklogTrackrDBRepository(platformDao = get(), pcStoreDAO = get(), gameProgressOptionsDao = get(), libraryGameDao = get(), dataStore = get(), appScope = get()) }
+    single { BacklogTrackrDBRepository(platformDao = get(), pcStoreDAO = get(), gameProgressOptionsDao = get(), libraryGameDao = get()) }
 
+    //game attribute repository
+    single<GameAttributeRepository> {
+        GameAttributeRepository(
+            dbRepo = get()
+        )
+    }
 
     //view models
     viewModelOf(::AuthViewModel)

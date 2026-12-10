@@ -43,17 +43,10 @@ import backlogtrackr.shared.generated.resources.Res
 import backlogtrackr.shared.generated.resources.ic_broken_image
 import backlogtrackr.shared.generated.resources.loading_img
 import coil3.compose.AsyncImage
-import com.x3vo.backlogtrackr.domain.model.DefaultGameProgress
-import com.x3vo.backlogtrackr.domain.model.DefaultGameProgressSet
-import com.x3vo.backlogtrackr.domain.model.DefaultPCStores
-import com.x3vo.backlogtrackr.domain.model.DefaultPCStoresSet
-import com.x3vo.backlogtrackr.domain.model.DefaultPlatforms
-import com.x3vo.backlogtrackr.domain.model.DefaultPlatformsSet
-import com.x3vo.backlogtrackr.domain.model.GameAttribute
 import com.x3vo.backlogtrackr.domain.model.LibraryGameDetailModel
-import com.x3vo.backlogtrackr.domain.model.toGameProgressModel
-import com.x3vo.backlogtrackr.domain.model.toPcStoreModel
-import com.x3vo.backlogtrackr.domain.model.toPlatformModel
+import com.x3vo.backlogtrackr.room.game_attribute_settings.GameProgressModel
+import com.x3vo.backlogtrackr.room.game_attribute_settings.PCStoreModel
+import com.x3vo.backlogtrackr.room.game_attribute_settings.PlatformModel
 import com.x3vo.backlogtrackr.ui.common.screen.ScreenWithBackNav
 import com.x3vo.backlogtrackr.utils.AppDimensions
 import kotlinx.coroutines.flow.collectLatest
@@ -93,6 +86,7 @@ fun LibraryGameDetailScreen(
         onPlatformSelection = viewModel::updatePlatformSelection,
         onPcStoreSelection = viewModel::updatePcStoreSelection,
         onProgressSelection = viewModel::updateProgressSelection,
+        isPcSelected = viewModel::isPcSelected,
         onGameDelete = {
             viewModel.deleteGame(it)
             handleBackNav()
@@ -111,9 +105,10 @@ private fun LibraryGameDetailScreenContent(
     libraryGame: LibraryGameDetailModel = LibraryGameDetailModel(),
     libraryGameOptions: LibraryGameDetailOptions = LibraryGameDetailOptions(),
     onOwnershipUpdate: (Boolean) -> Unit = {},
-    onPlatformSelection: (GameAttribute.PlatformModel, Boolean) -> Unit = { _, _ -> },
-    onPcStoreSelection: (GameAttribute.PCStoreModel, Boolean) -> Unit = { _, _ -> },
-    onProgressSelection: (GameAttribute.GameProgressModel) -> Unit = {},
+    onPlatformSelection: (PlatformModel, Boolean) -> Unit = { _, _ -> },
+    onPcStoreSelection: (PCStoreModel, Boolean) -> Unit = { _, _ -> },
+    onProgressSelection: (GameProgressModel) -> Unit = {},
+    isPcSelected: (Set<PlatformModel>) -> Boolean = { _ -> false},
     onGameDelete: (Long) -> Unit = {},
     onGameEdit: () -> Unit = {},
     handleBackNav: () -> Unit = {},
@@ -233,8 +228,7 @@ private fun LibraryGameDetailScreenContent(
                     }
                 }
 
-                if (libraryGameOptions.availablePcStores.isNotEmpty() && libraryGameOptions.selectedPlatforms.contains(
-                        DefaultPlatforms.PC.toPlatformModel())) {
+                if (libraryGameOptions.availablePcStores.isNotEmpty() && isPcSelected(libraryGameOptions.selectedPlatforms)) {
                     item {
                         Text(
                             text = "PC stores owned on:",
@@ -338,19 +332,17 @@ fun LibraryGameDetailScreenPreview() {
             timeToBeat = "10h",
             summary = "test summary",
             isOwned = true,
-            progressOption = DefaultGameProgress.NOT_STARTED.toGameProgressModel(),
-            platforms = setOf(DefaultPlatforms.PC.toPlatformModel()),
-            pcStores = setOf(DefaultPCStores.STEAM.toPcStoreModel()),
+            platforms = emptySet(),
+            pcStores = emptySet(),
             addedAt = 1789186669L
         ),
         libraryGameOptions = LibraryGameDetailOptions(
-            availablePlatforms = DefaultPlatformsSet,
-            availablePcStores = DefaultPCStoresSet,
-            availableProgressOptions = DefaultGameProgressSet,
+            availablePlatforms = emptySet(),
+            availablePcStores = emptySet(),
+            availableProgressOptions = emptySet(),
             isOwned = true,
-            selectedPlatforms = setOf(DefaultPlatforms.PC.toPlatformModel()),
-            selectedStores = setOf(DefaultPCStores.STEAM.toPcStoreModel()),
-            selectedProgressOption = DefaultGameProgress.IN_PROGRESS.toGameProgressModel()
+            selectedPlatforms = emptySet(),
+            selectedStores = emptySet()
         )
     )
 }

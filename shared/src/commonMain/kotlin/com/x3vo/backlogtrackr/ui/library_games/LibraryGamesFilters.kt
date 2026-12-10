@@ -21,24 +21,25 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.x3vo.backlogtrackr.domain.model.DefaultPlatforms
-import com.x3vo.backlogtrackr.domain.model.GameAttribute
-import com.x3vo.backlogtrackr.domain.model.toPlatformModel
-import com.x3vo.backlogtrackr.network.igdb_model.Game
 import com.x3vo.backlogtrackr.room.BacklogTrackrDBRepository
+import com.x3vo.backlogtrackr.room.game_attribute_settings.GameProgressModel
+import com.x3vo.backlogtrackr.room.game_attribute_settings.PCStoreModel
+import com.x3vo.backlogtrackr.room.game_attribute_settings.PlatformModel
 import com.x3vo.backlogtrackr.utils.AppDimensions
 
 @Composable
 fun LibraryGamesFilters(
-    availablePlatforms: Set<GameAttribute.PlatformModel> = setOf(),
-    availablePcStores: Set<GameAttribute.PCStoreModel> = setOf(),
-    availableProgressStates: Set<GameAttribute.GameProgressModel> = setOf(),
-    selectedPlatformFilters: Set<GameAttribute.PlatformModel> = setOf(),
-    selectedPcStoreFilters: Set<GameAttribute.PCStoreModel> = setOf(),
-    selectedProgressFilters: Set<GameAttribute.GameProgressModel> = setOf(),
-    handlePlatformFilterSelection: (GameAttribute.PlatformModel) -> Unit = {},
-    handlePCStoreFilterSelection: (GameAttribute.PCStoreModel) -> Unit = {},
-    handleProgressFilterSelection: (GameAttribute.GameProgressModel) -> Unit = {},
+    availablePlatforms: Set<PlatformModel> = setOf(),
+    availablePcStores: Set<PCStoreModel> = setOf(),
+    availableProgressStates: Set<GameProgressModel> = setOf(),
+    selectedPlatformFilters: Set<PlatformModel> = setOf(),
+    selectedPcStoreFilters: Set<PCStoreModel> = setOf(),
+    selectedProgressFilters: Set<GameProgressModel> = setOf(),
+    handlePlatformFilterSelection: (PlatformModel) -> Unit = {},
+    handlePCStoreFilterSelection: (PCStoreModel) -> Unit = {},
+    handleProgressFilterSelection: (GameProgressModel) -> Unit = {},
+    isPcSelected: (PlatformModel) -> Boolean = { _ -> false },
+    isPcSelectedSet: (Set<PlatformModel>) -> Boolean = { _ -> false },
     availableSortOptions: Set<BacklogTrackrDBRepository.SortOptions> = setOf(),
     selectedSortOption: BacklogTrackrDBRepository.SortOptions = BacklogTrackrDBRepository.SortOptions.NAME,
     availableOrderOptions: Set<BacklogTrackrDBRepository.OrderOptions> = setOf(),
@@ -78,13 +79,11 @@ fun LibraryGamesFilters(
                 }
 
                 val pcStoresAvailable =
-                    platform == DefaultPlatforms.PC.toPlatformModel() && availablePcStores.isNotEmpty()
+                    isPcSelected(platform) && availablePcStores.isNotEmpty()
 
                 if (pcStoresAvailable) {
 
-                    val isPcSelected = selectedPlatformFilters.contains(
-                        DefaultPlatforms.PC.toPlatformModel()
-                    )
+                    val isPcSelected = isPcSelectedSet(selectedPlatformFilters)
 
                     item(key = "PCDividerStart") {
                         AnimatedVisibility(

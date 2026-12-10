@@ -38,16 +38,11 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import backlogtrackr.shared.generated.resources.Res
 import backlogtrackr.shared.generated.resources.search_24px
-import com.x3vo.backlogtrackr.domain.model.DefaultGameProgress
-import com.x3vo.backlogtrackr.domain.model.DefaultGameProgressSet
-import com.x3vo.backlogtrackr.domain.model.DefaultPCStoresSet
-import com.x3vo.backlogtrackr.domain.model.DefaultPlatforms
-import com.x3vo.backlogtrackr.domain.model.DefaultPlatformsSet
-import com.x3vo.backlogtrackr.domain.model.GameAttribute
 import com.x3vo.backlogtrackr.domain.model.LibraryGameDetailModel
-import com.x3vo.backlogtrackr.domain.model.toGameProgressModel
-import com.x3vo.backlogtrackr.domain.model.toPlatformModel
 import com.x3vo.backlogtrackr.room.BacklogTrackrDBRepository
+import com.x3vo.backlogtrackr.room.game_attribute_settings.GameProgressModel
+import com.x3vo.backlogtrackr.room.game_attribute_settings.PCStoreModel
+import com.x3vo.backlogtrackr.room.game_attribute_settings.PlatformModel
 import com.x3vo.backlogtrackr.ui.common.components.LibraryGameCard
 import com.x3vo.backlogtrackr.ui.common.screen.ScreenWithOptionsAndSettings
 import com.x3vo.backlogtrackr.utils.AppDimensions
@@ -73,6 +68,8 @@ fun LibraryGamesScreen(
         handlePlatformFilterSelection = { viewModel.onPlatformFilterSelected(it) },
         handleProgressFilterSelection = { viewModel.onProgressFilterSelected(it) },
         handlePCStoreFilterSelection = { viewModel.onPcStoreFilterSelected(it)},
+        isPcSelected = viewModel::isPcSelected,
+        isPcSelectedSet = viewModel::isPcSelectedSet,
         handleSortOptionSelection = { viewModel.onSortOptionSelected(sortOption = it) },
         handleOrderOptionSelection = { viewModel.onOrderOptionSelected(orderOption = it) },
         handleNavToSearchScreen = handleNavToSearchScreen,
@@ -89,9 +86,11 @@ private fun LibraryGamesScreenContent(
     onSearchKeywordUpdate: (String) -> Unit = {},
     libraryGames: List<LibraryGameDetailModel>,
     filterUiState: FilterUiState = FilterUiState(),
-    handlePlatformFilterSelection: (GameAttribute.PlatformModel) -> Unit = {},
-    handleProgressFilterSelection: (GameAttribute.GameProgressModel) -> Unit = {},
-    handlePCStoreFilterSelection: (GameAttribute.PCStoreModel) -> Unit = {},
+    handlePlatformFilterSelection: (PlatformModel) -> Unit = {},
+    handleProgressFilterSelection: (GameProgressModel) -> Unit = {},
+    handlePCStoreFilterSelection: (PCStoreModel) -> Unit = {},
+    isPcSelected: (PlatformModel) -> Boolean = {_ -> false},
+    isPcSelectedSet: (Set<PlatformModel>) -> Boolean = { _ -> false},
     handleSortOptionSelection: (BacklogTrackrDBRepository.SortOptions) -> Unit = {},
     handleOrderOptionSelection: (BacklogTrackrDBRepository.OrderOptions) -> Unit = {},
     handleNavToSearchScreen: () -> Unit = {},
@@ -213,6 +212,8 @@ private fun LibraryGamesScreenContent(
                     handlePlatformFilterSelection = handlePlatformFilterSelection,
                     handleProgressFilterSelection = handleProgressFilterSelection,
                     handlePCStoreFilterSelection = handlePCStoreFilterSelection,
+                    isPcSelected = isPcSelected,
+                    isPcSelectedSet = isPcSelectedSet,
                     availableSortOptions = filterUiState.availableSortOptions,
                     availableOrderOptions = filterUiState.availableOrderOptions,
                     selectedSortOption = filterUiState.selectedSortOption,
@@ -243,17 +244,16 @@ private fun LibraryGamesScreenPreview() {
                 summary = "gameSummary",
                 isOwned = true,
                 coverUrl = "",
-                progressOption = DefaultGameProgress.IN_PROGRESS.toGameProgressModel(),
-                platforms = DefaultPlatformsSet,
-                pcStores = DefaultPCStoresSet,
+                platforms = emptySet(),
+                pcStores = emptySet(),
                 addedAt = 0
             )
         ),
         filterUiState = FilterUiState(
-            availablePlatforms = DefaultPlatformsSet,
-            availablePcStores = DefaultPCStoresSet,
-            availableProgressStates = DefaultGameProgressSet,
-            selectedPlatformFilters = setOf(DefaultPlatforms.PC.toPlatformModel())
+            availablePlatforms = emptySet(),
+            availablePcStores = emptySet(),
+            availableProgressStates = emptySet(),
+            selectedPlatformFilters = emptySet()
         )
     )
 }
