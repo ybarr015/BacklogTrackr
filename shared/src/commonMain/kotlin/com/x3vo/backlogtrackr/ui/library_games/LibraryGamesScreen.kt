@@ -39,7 +39,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import backlogtrackr.shared.generated.resources.Res
 import backlogtrackr.shared.generated.resources.search_24px
 import com.x3vo.backlogtrackr.domain.model.LibraryGameDetailModel
-import com.x3vo.backlogtrackr.room.BacklogTrackrDBRepository
+import com.x3vo.backlogtrackr.room.game_attribute_settings.GameAttributeRepository
 import com.x3vo.backlogtrackr.room.game_attribute_settings.GameProgressModel
 import com.x3vo.backlogtrackr.room.game_attribute_settings.PCStoreModel
 import com.x3vo.backlogtrackr.room.game_attribute_settings.PlatformModel
@@ -91,8 +91,8 @@ private fun LibraryGamesScreenContent(
     handlePCStoreFilterSelection: (PCStoreModel) -> Unit = {},
     isPcSelected: (PlatformModel) -> Boolean = {_ -> false},
     isPcSelectedSet: (Set<PlatformModel>) -> Boolean = { _ -> false},
-    handleSortOptionSelection: (BacklogTrackrDBRepository.SortOptions) -> Unit = {},
-    handleOrderOptionSelection: (BacklogTrackrDBRepository.OrderOptions) -> Unit = {},
+    handleSortOptionSelection: (GameAttributeRepository.SortOptions) -> Unit = {},
+    handleOrderOptionSelection: (GameAttributeRepository.OrderOptions) -> Unit = {},
     handleNavToSearchScreen: () -> Unit = {},
     handleNavToSettingsScreen: () -> Unit = {},
     handleNavToLibraryGameDetailScreen: (gameId: Long) -> Unit = {},

@@ -21,7 +21,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.x3vo.backlogtrackr.room.BacklogTrackrDBRepository
+import com.x3vo.backlogtrackr.room.game_attribute_settings.GameAttributeRepository
+import com.x3vo.backlogtrackr.room.game_attribute_settings.GameAttributeRepository.SortOptions
+import com.x3vo.backlogtrackr.room.game_attribute_settings.GameAttributeRepository.SortOptions.NAME
 import com.x3vo.backlogtrackr.room.game_attribute_settings.GameProgressModel
 import com.x3vo.backlogtrackr.room.game_attribute_settings.PCStoreModel
 import com.x3vo.backlogtrackr.room.game_attribute_settings.PlatformModel
@@ -40,12 +42,12 @@ fun LibraryGamesFilters(
     handleProgressFilterSelection: (GameProgressModel) -> Unit = {},
     isPcSelected: (PlatformModel) -> Boolean = { _ -> false },
     isPcSelectedSet: (Set<PlatformModel>) -> Boolean = { _ -> false },
-    availableSortOptions: Set<BacklogTrackrDBRepository.SortOptions> = setOf(),
-    selectedSortOption: BacklogTrackrDBRepository.SortOptions = BacklogTrackrDBRepository.SortOptions.NAME,
-    availableOrderOptions: Set<BacklogTrackrDBRepository.OrderOptions> = setOf(),
-    selectedOrderOption: BacklogTrackrDBRepository.OrderOptions = BacklogTrackrDBRepository.OrderOptions.ASC,
-    handleSortOptionSelection: (BacklogTrackrDBRepository.SortOptions) -> Unit = {},
-    handleOrderOptionSelection: (BacklogTrackrDBRepository.OrderOptions) -> Unit = {},
+    availableSortOptions: Set<SortOptions> = setOf(),
+    selectedSortOption: SortOptions = NAME,
+    availableOrderOptions: Set<GameAttributeRepository.OrderOptions> = setOf(),
+    selectedOrderOption: GameAttributeRepository.OrderOptions = GameAttributeRepository.OrderOptions.ASC,
+    handleSortOptionSelection: (SortOptions) -> Unit = {},
+    handleOrderOptionSelection: (GameAttributeRepository.OrderOptions) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
 

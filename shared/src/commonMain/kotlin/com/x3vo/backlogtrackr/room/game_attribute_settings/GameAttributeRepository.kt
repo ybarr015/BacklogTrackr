@@ -8,6 +8,20 @@ class GameAttributeRepository (
     dbRepo: BacklogTrackrDBRepository
 ) {
 
+    //sort options
+    enum class SortOptions(val sortName: String) {
+        NAME("Name"),
+        TIME_TO_BEAT("Time to beat"),
+        ADDED_AT("Added At")
+    }
+    val defaultSortOptions = SortOptions.entries.toSet()
+
+    enum class OrderOptions {
+        ASC,
+        DESC
+    }
+    val defaultOrderOptions = OrderOptions.entries.toSet()
+
     val defaultPlatforms = DefaultPlatformsSet
     val allAvailablePlatforms: Flow<Set<PlatformModel>> = dbRepo.allPlatformsFlow
         .map { dbItems ->

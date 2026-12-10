@@ -5,6 +5,8 @@ import androidx.lifecycle.viewModelScope
 import com.x3vo.backlogtrackr.domain.model.LibraryGameDetailModel
 import com.x3vo.backlogtrackr.room.BacklogTrackrDBRepository
 import com.x3vo.backlogtrackr.room.game_attribute_settings.GameAttributeRepository
+import com.x3vo.backlogtrackr.room.game_attribute_settings.GameAttributeRepository.OrderOptions
+import com.x3vo.backlogtrackr.room.game_attribute_settings.GameAttributeRepository.OrderOptions.ASC
 import com.x3vo.backlogtrackr.room.game_attribute_settings.GameProgressModel
 import com.x3vo.backlogtrackr.room.game_attribute_settings.PCStoreModel
 import com.x3vo.backlogtrackr.room.game_attribute_settings.PlatformModel
@@ -44,8 +46,8 @@ class LibraryGamesViewModel(
             availablePlatforms = allPlatforms,
             availableProgressStates = allProgressStates,
             availablePcStores = allPcStores,
-            availableSortOptions = repository.defaultSortOptions,
-            availableOrderOptions = repository.defaultOrderOptions
+            availableSortOptions = gameAttributeRepository.defaultSortOptions,
+            availableOrderOptions = gameAttributeRepository.defaultOrderOptions
         )
     }.stateIn(
         scope = viewModelScope,
@@ -98,22 +100,22 @@ class LibraryGamesViewModel(
         }
 
         filteredGames = when (filterUiState.selectedSortOption){
-            BacklogTrackrDBRepository.SortOptions.NAME -> {
-                if(filterUiState.selectedOrderOption == BacklogTrackrDBRepository.OrderOptions.ASC) {
+            GameAttributeRepository.SortOptions.NAME -> {
+                if(filterUiState.selectedOrderOption == ASC) {
                     filteredGames.sortedBy { it.name }
                 } else {
                     filteredGames.sortedByDescending { it.name }
                 }
             }
-            BacklogTrackrDBRepository.SortOptions.TIME_TO_BEAT -> {
-                if(filterUiState.selectedOrderOption == BacklogTrackrDBRepository.OrderOptions.ASC) {
+            GameAttributeRepository.SortOptions.TIME_TO_BEAT -> {
+                if(filterUiState.selectedOrderOption == ASC) {
                     filteredGames.sortedBy { it.timeToBeat.filter { char -> char.isDigit() }.toIntOrNull() ?: 0 }
                 } else {
                     filteredGames.sortedByDescending { it.timeToBeat.filter { char -> char.isDigit() }.toIntOrNull() ?: 0 }
                 }
             }
-            BacklogTrackrDBRepository.SortOptions.ADDED_AT -> {
-                if(filterUiState.selectedOrderOption == BacklogTrackrDBRepository.OrderOptions.ASC) {
+           GameAttributeRepository.SortOptions.ADDED_AT -> {
+                if(filterUiState.selectedOrderOption == ASC) {
                     filteredGames.sortedBy { it.addedAt }
                 } else {
                     filteredGames.sortedByDescending { it.addedAt }
@@ -174,7 +176,7 @@ class LibraryGamesViewModel(
         }
     }
 
-    fun onSortOptionSelected(sortOption: BacklogTrackrDBRepository.SortOptions) {
+    fun onSortOptionSelected(sortOption: GameAttributeRepository.SortOptions) {
         _filterUiState.update { currentUiState ->
             currentUiState.copy(
                 selectedSortOption = sortOption
@@ -182,7 +184,7 @@ class LibraryGamesViewModel(
         }
     }
 
-    fun onOrderOptionSelected(orderOption: BacklogTrackrDBRepository.OrderOptions) {
+    fun onOrderOptionSelected(orderOption: OrderOptions) {
         _filterUiState.update { currentUiState ->
             currentUiState.copy(
                 selectedOrderOption = orderOption
@@ -200,8 +202,8 @@ data class FilterUiState(
     val selectedProgressStateFilters: Set<GameProgressModel> = emptySet(),
     val availablePcStores: Set<PCStoreModel> = emptySet(),
     val selectedPcStoreFilters: Set<PCStoreModel> = emptySet(),
-    val availableSortOptions: Set<BacklogTrackrDBRepository.SortOptions> = emptySet(),
-    val selectedSortOption: BacklogTrackrDBRepository.SortOptions = BacklogTrackrDBRepository.SortOptions.NAME,
-    val availableOrderOptions: Set<BacklogTrackrDBRepository.OrderOptions> = emptySet(),
-    val selectedOrderOption: BacklogTrackrDBRepository.OrderOptions = BacklogTrackrDBRepository.OrderOptions.ASC
+    val availableSortOptions: Set<GameAttributeRepository.SortOptions> = emptySet(),
+    val selectedSortOption: GameAttributeRepository.SortOptions = GameAttributeRepository.SortOptions.NAME,
+    val availableOrderOptions: Set<OrderOptions> = emptySet(),
+    val selectedOrderOption: OrderOptions = ASC
 )
