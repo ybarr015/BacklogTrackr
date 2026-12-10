@@ -60,7 +60,7 @@ fun SettingsScreen(
                 //platforms
                 SettingsRow(
                     settingName = "Platforms",
-                    settingText = "Manage which platforms are available for a game",
+                    settingText = "Add custom platforms that are available for a game",
                     onClickHandler = navigateToPlatforms
                 )
             }
@@ -69,7 +69,7 @@ fun SettingsScreen(
                 //progress
                 SettingsRow(
                     settingName = "Progress Options",
-                    settingText = "Manage which progress states are available for a game",
+                    settingText = "Add custom progress states that are available for a game",
                     onClickHandler = navigateToProgress
                 )
             }
@@ -78,7 +78,7 @@ fun SettingsScreen(
                 //stores
                 SettingsRow(
                     settingName = "PC Stores",
-                    settingText = "Manage which pc stores are available for pc platform",
+                    settingText = "Add custom pc stores that are available for the pc platform",
                     onClickHandler = navigateToStores
                 )
             }
