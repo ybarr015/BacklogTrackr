@@ -24,13 +24,8 @@ class BacklogTrackrDBRepository (
     private val gameProgressOptionsDao: GameProgressOptionsDao,
     private val libraryGameDao: LibraryGameDao
 ) {
-
-
-
-
-
     //platforms
-    val allPlatformsFlow: Flow<Set<PlatformModel>> = platformDao.getAllPlatformsFlow()
+    val customPlatformsFlow: Flow<Set<PlatformModel>> = platformDao.getPlatformsFlow()
         .map { entities ->
             entities.map {
                 PlatformModel(
@@ -55,7 +50,7 @@ class BacklogTrackrDBRepository (
     }
 
     //stores
-    val allPCStoresFlow: Flow<Set<PCStoreModel>> = pcStoreDAO.getAllPCStoresFlow()
+    val customPCStoresFlow: Flow<Set<PCStoreModel>> = pcStoreDAO.getPCStoresFlow()
         .map { entities ->
             entities.map {
                 PCStoreModel(
@@ -80,7 +75,7 @@ class BacklogTrackrDBRepository (
     }
 
     //gameprogress
-    val allGameProgressOptionsFlow: Flow<Set<GameProgressModel>> = gameProgressOptionsDao.getallGameProgressOptionsFlow()
+    val customGameProgressOptionsFlow: Flow<Set<GameProgressModel>> = gameProgressOptionsDao.getGameProgressOptionsFlow()
         .map { entities ->
             entities.map {
                 GameProgressModel(

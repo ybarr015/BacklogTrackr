@@ -22,9 +22,9 @@ interface PCStoreDAO {
     suspend fun deleteAllPCStores()
 
     @Query("SELECT * FROM PCStores")
-    suspend fun getAllPCStores(): List<PCStoreEntity>
+    suspend fun getPCStores(): List<PCStoreEntity>
 
     @Query("SELECT * FROM PCStores")
-    fun getAllPCStoresFlow(): Flow<List<PCStoreEntity>>
+    fun getPCStoresFlow(): Flow<List<PCStoreEntity>>
 
 }

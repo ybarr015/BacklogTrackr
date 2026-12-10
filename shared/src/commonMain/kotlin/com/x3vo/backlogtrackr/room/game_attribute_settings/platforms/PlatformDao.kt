@@ -23,8 +23,8 @@ interface PlatformDao {
     suspend fun deleteAllPlatforms()
 
     @Query("SELECT * FROM platforms")
-    suspend fun getAllPlatforms(): List<PlatformEntity>
+    suspend fun getPlatforms(): List<PlatformEntity>
 
     @Query("SELECT * FROM platforms")
-    fun getAllPlatformsFlow(): Flow<List<PlatformEntity>>
+    fun getPlatformsFlow(): Flow<List<PlatformEntity>>
 }

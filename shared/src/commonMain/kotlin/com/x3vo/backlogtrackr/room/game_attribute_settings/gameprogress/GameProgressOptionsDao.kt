@@ -21,8 +21,8 @@ interface GameProgressOptionsDao {
     suspend fun deleteAllGameProgressOptions()
 
     @Query("SELECT * FROM GameProgressOptions")
-    suspend fun getAllGameProgressOptions(): List<GameProgressOptionEntity>
+    suspend fun getGameProgressOptions(): List<GameProgressOptionEntity>
 
     @Query("SELECT * FROM GameProgressOptions")
-    fun getallGameProgressOptionsFlow(): Flow<List<GameProgressOptionEntity>>
+    fun getGameProgressOptionsFlow(): Flow<List<GameProgressOptionEntity>>
 }

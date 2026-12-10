@@ -23,11 +23,11 @@ class GameAttributeRepository (
     val defaultOrderOptions = OrderOptions.entries.toSet()
 
     val defaultPlatforms = DefaultPlatformsSet
-    val allAvailablePlatforms: Flow<Set<PlatformModel>> = dbRepo.allPlatformsFlow
+    val allAvailablePlatforms: Flow<Set<PlatformModel>> = dbRepo.customPlatformsFlow
         .map { dbItems ->
             dbItems + defaultPlatforms
         }
-    val customPlatforms: Flow<Set<PlatformModel>> = dbRepo.allPlatformsFlow
+    val customPlatforms: Flow<Set<PlatformModel>> = dbRepo.customPlatformsFlow
     fun isPCPlatform(platformModels: Set<PlatformModel>): Boolean {
         return platformModels.contains(DefaultPlatforms.PC.toPlatformModel())
     }
@@ -36,18 +36,18 @@ class GameAttributeRepository (
     }
 
     val defaultPcStores = DefaultPCStoresSet
-    val allAvailablePCStores: Flow<Set<PCStoreModel>> = dbRepo.allPCStoresFlow
+    val allAvailablePCStores: Flow<Set<PCStoreModel>> = dbRepo.customPCStoresFlow
         .map { dbItems ->
             dbItems + defaultPcStores
         }
-    val customPCStores: Flow<Set<PCStoreModel>> = dbRepo.allPCStoresFlow
+    val customPCStores: Flow<Set<PCStoreModel>> = dbRepo.customPCStoresFlow
 
     val defaultGameProgressStates = DefaultGameProgressSet
-    val allAvailableProgressStates: Flow<Set<GameProgressModel>> = dbRepo.allGameProgressOptionsFlow
+    val allAvailableProgressStates: Flow<Set<GameProgressModel>> = dbRepo.customGameProgressOptionsFlow
         .map { dbItems ->
             dbItems + defaultGameProgressStates
         }
-    val customGameProgressStates: Flow<Set<GameProgressModel>> = dbRepo.allGameProgressOptionsFlow
+    val customGameProgressStates: Flow<Set<GameProgressModel>> = dbRepo.customGameProgressOptionsFlow
 
 
 
