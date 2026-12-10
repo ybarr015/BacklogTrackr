@@ -8,8 +8,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.PreviewScreenSizes
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.x3vo.backlogtrackr.domain.model.DefaultPCStoresSet
-import com.x3vo.backlogtrackr.domain.model.GameAttribute
+import com.x3vo.backlogtrackr.room.game_attribute_settings.PCStoreModel
 import com.x3vo.backlogtrackr.ui.common.screen.GameAttributesSettingsScreen
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -39,7 +38,7 @@ fun StoresSettingsScreen(
 
 @Composable
 private fun StoresSettingsScreenContent(
-    stores: Set<GameAttribute.PCStoreModel>,
+    stores: Set<PCStoreModel>,
     handleBackNavigation: () -> Unit = {},
     addStoreHandler: (String) -> Unit = {},
     deleteStoreHandler: (String) -> Unit = {},
@@ -66,6 +65,6 @@ private fun StoresSettingsScreenContent(
 @PreviewScreenSizes
 private fun StoresSettingsScreenPreview(){
     StoresSettingsScreenContent(
-        stores = DefaultPCStoresSet
+        stores = emptySet()
     )
 }

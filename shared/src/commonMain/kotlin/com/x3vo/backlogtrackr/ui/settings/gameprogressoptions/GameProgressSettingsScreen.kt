@@ -8,8 +8,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.PreviewScreenSizes
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.x3vo.backlogtrackr.domain.model.DefaultGameProgressSet
-import com.x3vo.backlogtrackr.domain.model.GameAttribute
+import com.x3vo.backlogtrackr.room.game_attribute_settings.GameProgressModel
 import com.x3vo.backlogtrackr.ui.common.screen.GameAttributesSettingsScreen
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -33,7 +32,7 @@ fun GameProgressSettingsScreen(
 
 @Composable
 private fun GameProgressOptionsScreenContent(
-    gameProgressOptions: Set<GameAttribute.GameProgressModel>,
+    gameProgressOptions: Set<GameProgressModel>,
     handleBackNavigation: () -> Unit = {},
     addGameProgressOptionHandler: (String) -> Unit = {},
     deleteGameProgressOptionHandler: (String) -> Unit = {},
@@ -60,6 +59,6 @@ private fun GameProgressOptionsScreenContent(
 @PreviewScreenSizes
 private fun GameProgressOptionsScreenPreview() {
     GameProgressOptionsScreenContent(
-        gameProgressOptions = DefaultGameProgressSet
+        gameProgressOptions = emptySet()
     )
 }

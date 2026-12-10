@@ -8,8 +8,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.PreviewScreenSizes
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.x3vo.backlogtrackr.domain.model.DefaultPlatformsSet
-import com.x3vo.backlogtrackr.domain.model.GameAttribute
+import com.x3vo.backlogtrackr.room.game_attribute_settings.PlatformModel
 import com.x3vo.backlogtrackr.ui.common.screen.GameAttributesSettingsScreen
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -35,7 +34,7 @@ fun PlatformSettingsScreen(
 
 @Composable
 private fun PlatformSettingsScreenContent(
-    platforms: Set<GameAttribute.PlatformModel>,
+    platforms: Set<PlatformModel>,
     handleBackNavigation: () -> Unit = {},
     addPlatformHandler: (String) -> Unit = {},
     deletePlatformHandler: (String) -> Unit = {},
@@ -64,6 +63,6 @@ private fun PlatformSettingsScreenContent(
 @PreviewScreenSizes
 private fun PlatformSettingsScreenPreview() {
     PlatformSettingsScreenContent(
-        platforms = DefaultPlatformsSet
+        platforms = emptySet()
     )
 }
