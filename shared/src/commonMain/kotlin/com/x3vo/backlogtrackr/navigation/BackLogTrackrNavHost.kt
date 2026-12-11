@@ -72,6 +72,9 @@ sealed interface NavigationScreen {
     @Serializable
     data class LIBRARY_GAME_DETAIL(val gameId: Long): NavigationScreen
 
+    @Serializable
+    object MenuScreen : NavigationScreen
+
     companion object {
         val homeScreenCards = listOf<HomeScreenCard>(
             HomeScreenCard(GAMESEARCH, GAMESEARCH.cardName),
@@ -79,7 +82,7 @@ sealed interface NavigationScreen {
             HomeScreenCard(SETTINGS, SETTINGS.cardName)
         )
 
-        val navBarRoutes: List<NavigationScreen> = listOf(LIBRARYGAMES, GAMESEARCH)
+        val navBarRoutes: List<NavigationScreen> = listOf(LIBRARYGAMES, GAMESEARCH, MenuScreen)
     }
 
 }
@@ -101,12 +104,22 @@ fun BackLogTrackrNavHost(
         modifier = modifier,
         bottomBar = {
             if (showNavBar) {
-                val selected = NavigationScreen.navBarRoutes.find { route ->
-                    currentDestination?.hasRoute(route::class) == true
-                } ?: NavigationScreen.LIBRARYGAMES
+                val selectedScreen = currentDestination.let { destination ->
+                    if (destination != null) {
+                        if (destination.hasRoute(NavigationScreen.LIBRARYGAMES::class)) {
+                            NavigationScreen.LIBRARYGAMES
+                        } else if (destination.hasRoute(NavigationScreen.GAMESEARCH::class)) {
+                            NavigationScreen.GAMESEARCH
+                        } else {
+                            NavigationScreen.LIBRARYGAMES
+                        }
+                    } else {
+                        NavigationScreen.LIBRARYGAMES
+                    }
+                }
 
                 NavigationBarCustom(
-                    currentDestination = selected,
+                    currentDestination = selectedScreen,
                     handleNavBarNavigation = { handleNavBarNavigation(it, navController) }
                 )
             }
