@@ -29,6 +29,7 @@ import com.x3vo.backlogtrackr.ui.library_games.LibraryGamesScreen
 import com.x3vo.backlogtrackr.ui.settings.platforms.PlatformSettingsScreen
 import com.x3vo.backlogtrackr.ui.settings.SettingsScreen
 import com.x3vo.backlogtrackr.ui.settings.stores.StoresSettingsScreen
+import com.x3vo.backlogtrackr.ui.up_next.UpNextScreen
 import kotlinx.serialization.Serializable
 
 data class HomeScreenCard(
@@ -73,7 +74,7 @@ sealed interface NavigationScreen {
     data class LIBRARY_GAME_DETAIL(val gameId: Long): NavigationScreen
 
     @Serializable
-    object MenuScreen : NavigationScreen
+    object UpNextScreen: NavigationScreen
 
     companion object {
         val homeScreenCards = listOf<HomeScreenCard>(
@@ -82,7 +83,9 @@ sealed interface NavigationScreen {
             HomeScreenCard(SETTINGS, SETTINGS.cardName)
         )
 
-        val navBarRoutes: List<NavigationScreen> = listOf(LIBRARYGAMES, GAMESEARCH, MenuScreen)
+        val navBarRoutes: List<NavigationScreen> = listOf(LIBRARYGAMES, GAMESEARCH)
+        val menuRoutes: List<NavigationScreen> = listOf(UpNextScreen)
+
     }
 
 }
@@ -96,31 +99,41 @@ fun BackLogTrackrNavHost(
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = navBackStackEntry?.destination
 
-    val showNavBar = NavigationScreen.navBarRoutes.any { route ->
-        currentDestination?.hasRoute(route::class) == true
-    }
+
 
     Scaffold(
         modifier = modifier,
         bottomBar = {
-            if (showNavBar) {
-                val selectedScreen = currentDestination.let { destination ->
-                    if (destination != null) {
-                        if (destination.hasRoute(NavigationScreen.LIBRARYGAMES::class)) {
-                            NavigationScreen.LIBRARYGAMES
-                        } else if (destination.hasRoute(NavigationScreen.GAMESEARCH::class)) {
-                            NavigationScreen.GAMESEARCH
-                        } else {
-                            NavigationScreen.LIBRARYGAMES
-                        }
+            var isNavBarScreenSelected = NavigationScreen.navBarRoutes.any { route ->
+                currentDestination?.hasRoute(route::class) == true
+            }
+            var isMenuScreenSelected = NavigationScreen.menuRoutes.any { route ->
+                currentDestination?.hasRoute(route::class) == true
+            }
+
+            val showNavBar = isMenuScreenSelected || isNavBarScreenSelected
+
+            val selectedScreen = currentDestination.let { destination ->
+                if (destination != null) {
+                    if (destination.hasRoute(NavigationScreen.LIBRARYGAMES::class)) {
+                        NavigationScreen.LIBRARYGAMES
+                    } else if (destination.hasRoute(NavigationScreen.GAMESEARCH::class)) {
+                        NavigationScreen.GAMESEARCH
+                    } else if (destination.hasRoute(NavigationScreen.UpNextScreen::class)) {
+                        NavigationScreen.UpNextScreen
                     } else {
                         NavigationScreen.LIBRARYGAMES
                     }
+                } else {
+                    NavigationScreen.LIBRARYGAMES
                 }
-
+            }
+            if (showNavBar) {
                 NavigationBarCustom(
                     currentDestination = selectedScreen,
+                    isMenuSelected = isMenuScreenSelected,
                     handleNavBarNavigation = { handleNavBarNavigation(it, navController) }
+
                 )
             }
         }
@@ -240,6 +253,9 @@ fun BackLogTrackrNavHost(
                     handleBackNavigation = { navController.navigateUp() }
                 )
             }
+            composable<NavigationScreen.UpNextScreen> {
+                UpNextScreen()
+            }
         }
     }
 }
@@ -248,7 +264,7 @@ fun handleNavBarNavigation(destination: NavigationScreen, navController: NavHost
 
     if (checkIfNotAlreadyNavigated(destination, navController)) {
         navController.navigate(destination) {
-            popUpTo(navController.graph.findStartDestination().id) {
+            popUpTo(navController.graph.id) {
                 saveState = true
                 inclusive = true
             }

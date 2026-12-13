@@ -17,6 +17,7 @@ import com.x3vo.backlogtrackr.ui.settings.auth.AuthViewModel
 import com.x3vo.backlogtrackr.ui.settings.gameprogressoptions.GameProgressSettingsViewModel
 import com.x3vo.backlogtrackr.ui.settings.platforms.PlatformViewModel
 import com.x3vo.backlogtrackr.ui.settings.stores.StoresSettingsViewModel
+import com.x3vo.backlogtrackr.ui.up_next.UpNextViewModel
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.HttpRequestRetry
 import io.ktor.client.plugins.auth.Auth
@@ -153,6 +154,7 @@ val appModule = module{
     viewModelOf(::GameProgressSettingsViewModel)
     viewModelOf(::LibraryGamesViewModel)
     viewModelOf(::LibraryGameDetailViewModel)
+    viewModelOf(::UpNextViewModel)
 }
 
 expect val platformModule: Module

@@ -21,12 +21,15 @@ import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
 import backlogtrackr.shared.generated.resources.Res
 import backlogtrackr.shared.generated.resources.menu
+import com.x3vo.backlogtrackr.navigation.NavigationScreen
+import com.x3vo.backlogtrackr.ui.up_next.UpNextScreen
 import com.x3vo.backlogtrackr.utils.AppDimensions
 import org.jetbrains.compose.resources.painterResource
 
 @Composable
 fun NavBarMenu(
     popupExpanded: Boolean,
+    handleMenuNavigation: (NavigationScreen) -> Unit,
     onPopupExpandedChange: (Boolean) -> Unit
 ) {
     Box(contentAlignment = Alignment.Center){
@@ -54,6 +57,7 @@ fun NavBarMenu(
                                 .clip(RoundedCornerShape(12.dp))
                                 .clickable {
                                     onPopupExpandedChange(false)
+                                    handleMenuNavigation(NavigationScreen.UpNextScreen)
                                 }
                                 .padding(horizontal = 16.dp, vertical = 10.dp)
                         ) {

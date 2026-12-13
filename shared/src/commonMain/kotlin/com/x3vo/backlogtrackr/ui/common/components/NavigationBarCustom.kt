@@ -19,15 +19,9 @@ import org.jetbrains.compose.resources.painterResource
 @Composable
 fun NavigationBarCustom(
     currentDestination: NavigationScreen,
+    isMenuSelected: Boolean,
     handleNavBarNavigation: (NavigationScreen) -> Unit
 ) {
-
-    val libraryScreen = NavigationScreen.navBarRoutes[0]
-    val searchScreen = NavigationScreen.navBarRoutes[1]
-    val menuScreen = NavigationScreen.navBarRoutes[2]
-
-
-    var isMenuSelected = false //todo: make sure the menu item is selected when in one of these screens
     var popupExpanded by rememberSaveable{ mutableStateOf(false) }
 
     NavigationBar(
@@ -35,8 +29,8 @@ fun NavigationBarCustom(
     ) {
 
         NavigationBarItem(
-            selected = libraryScreen == currentDestination,
-            onClick = { handleNavBarNavigation(libraryScreen) },
+            selected = currentDestination == NavigationScreen.LIBRARYGAMES,
+            onClick = { handleNavBarNavigation(NavigationScreen.LIBRARYGAMES) },
             icon = {
                 val icon = Res.drawable.sports_esports_24px
                 Icon(painter = painterResource(icon), contentDescription = null)
@@ -57,7 +51,8 @@ fun NavigationBarCustom(
                     popupExpanded = popupExpanded,
                     onPopupExpandedChange = {
                         popupExpanded = it
-                    }
+                    },
+                    handleMenuNavigation = { handleNavBarNavigation(it) }
                 )
             },
             label = {
@@ -68,8 +63,8 @@ fun NavigationBarCustom(
 
 
         NavigationBarItem(
-            selected = searchScreen == currentDestination,
-            onClick = { handleNavBarNavigation(searchScreen) },
+            selected = currentDestination == NavigationScreen.GAMESEARCH,
+            onClick = { handleNavBarNavigation(NavigationScreen.GAMESEARCH) },
             icon = {
                 val icon = Res.drawable.search_24px
                 Icon(painter = painterResource(icon), contentDescription = null)
