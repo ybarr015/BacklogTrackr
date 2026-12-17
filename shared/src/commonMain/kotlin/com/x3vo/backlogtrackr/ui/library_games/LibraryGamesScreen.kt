@@ -41,9 +41,11 @@ import backlogtrackr.shared.generated.resources.search_24px
 import com.x3vo.backlogtrackr.domain.model.LibraryGameDetailModel
 import com.x3vo.backlogtrackr.room.game_attribute_settings.GameAttributeRepository
 import com.x3vo.backlogtrackr.room.game_attribute_settings.GameProgressModel
+import com.x3vo.backlogtrackr.room.game_attribute_settings.GameProgressPreviewSet
 import com.x3vo.backlogtrackr.room.game_attribute_settings.PCStoreModel
 import com.x3vo.backlogtrackr.room.game_attribute_settings.PlatformModel
-import com.x3vo.backlogtrackr.ui.common.components.LibraryGameCard
+import com.x3vo.backlogtrackr.room.game_attribute_settings.PlatformPreviewSet
+import com.x3vo.backlogtrackr.ui.common.components.GameCard
 import com.x3vo.backlogtrackr.ui.common.screen.ScreenWithOptionsAndSettings
 import com.x3vo.backlogtrackr.utils.AppDimensions
 import org.jetbrains.compose.resources.painterResource
@@ -180,7 +182,7 @@ private fun LibraryGamesScreenContent(
                         items(items = libraryGames, key = {
                             it.gameId
                         }) { game ->
-                            LibraryGameCard(
+                            GameCard(
                                 coverURL = game.coverUrl,
                                 name = game.name,
                                 modifier = Modifier.clickable(
@@ -250,9 +252,9 @@ private fun LibraryGamesScreenPreview() {
             )
         ),
         filterUiState = FilterUiState(
-            availablePlatforms = emptySet(),
+            availablePlatforms = PlatformPreviewSet,
             availablePcStores = emptySet(),
-            availableProgressStates = emptySet(),
+            availableProgressStates = GameProgressPreviewSet,
             selectedPlatformFilters = emptySet()
         )
     )

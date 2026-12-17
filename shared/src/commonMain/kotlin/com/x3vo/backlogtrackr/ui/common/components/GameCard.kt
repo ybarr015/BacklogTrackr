@@ -27,7 +27,7 @@ import org.jetbrains.compose.resources.painterResource
 
 @Composable
 @Preview
-fun LibraryGameCard(
+fun GameCard(
     coverURL: String = "",
     name: String = "name",
     modifier: Modifier = Modifier

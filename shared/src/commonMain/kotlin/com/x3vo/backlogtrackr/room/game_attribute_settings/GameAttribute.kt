@@ -36,8 +36,11 @@ fun DefaultGameProgress.toGameProgressModel(): GameProgressModel {
 }
 
 val DefaultPlatformsSet = DefaultPlatforms.entries.map { it.toPlatformModel() }.toSet()
+val PlatformPreviewSet: Set<PlatformModel> = HashSet(DefaultPlatformsSet)
 val DefaultPCStoresSet = DefaultPCStores.entries.map { it.toPcStoreModel() }.toSet()
+val PCStoresPreviewSet: Set<PCStoreModel> = HashSet(DefaultPCStoresSet)
 val DefaultGameProgressSet = DefaultGameProgress.entries.map { it.toGameProgressModel() }.toSet()
+val GameProgressPreviewSet: Set<GameProgressModel> = HashSet(DefaultGameProgressSet)
 
 sealed interface GameAttribute{
     val name: String
