@@ -136,7 +136,8 @@ val appModule = module{
     single { get<BacklogTrackrDatabase>().getPCStoreDAO() }
     single { get<BacklogTrackrDatabase>().getGameProgressOptionsDao() }
     single { get<BacklogTrackrDatabase>().getLibraryGameDao() }
-    single { BacklogTrackrDBRepository(platformDao = get(), pcStoreDAO = get(), gameProgressOptionsDao = get(), libraryGameDao = get()) }
+    single { get<BacklogTrackrDatabase>().getUpNextDao() }
+    single { BacklogTrackrDBRepository(platformDao = get(), pcStoreDAO = get(), gameProgressOptionsDao = get(), libraryGameDao = get(), upNextDao = get()) }
 
     //game attribute repository
     single<GameAttributeRepository> {

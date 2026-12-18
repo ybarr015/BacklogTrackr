@@ -1,5 +1,6 @@
 package com.x3vo.backlogtrackr.room
 
+import androidx.room3.AutoMigration
 import androidx.room3.ConstructedBy
 import androidx.room3.Database
 import androidx.room3.RoomDatabase
@@ -14,6 +15,8 @@ import com.x3vo.backlogtrackr.room.game_attribute_settings.pcstores.PCStoreDAO
 import com.x3vo.backlogtrackr.room.game_attribute_settings.pcstores.PCStoreEntity
 import com.x3vo.backlogtrackr.room.game_attribute_settings.platforms.PlatformDao
 import com.x3vo.backlogtrackr.room.game_attribute_settings.platforms.PlatformEntity
+import com.x3vo.backlogtrackr.room.up_next.UpNextDao
+import com.x3vo.backlogtrackr.room.up_next.UpNextEntity
 
 @Database(
     entities = [
@@ -22,9 +25,13 @@ import com.x3vo.backlogtrackr.room.game_attribute_settings.platforms.PlatformEnt
         GameProgressOptionEntity::class,
         LibraryGameEntity::class,
         GamePlatformCrossRef::class,
-        GamePcStoreCrossRef::class
+        GamePcStoreCrossRef::class,
+        UpNextEntity::class
     ],
-    version = 11,
+    version = 12,
+    autoMigrations = [
+        AutoMigration(from = 11, to = 12)
+    ],
     exportSchema = true
 )
 @ConstructedBy(AppDataBaseConstructor::class)
@@ -33,6 +40,7 @@ abstract class BacklogTrackrDatabase : RoomDatabase() {
     abstract fun getPCStoreDAO(): PCStoreDAO
     abstract fun getGameProgressOptionsDao(): GameProgressOptionsDao
     abstract fun getLibraryGameDao(): LibraryGameDao
+    abstract fun getUpNextDao(): UpNextDao
 
 }
 
