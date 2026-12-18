@@ -63,12 +63,6 @@ data class GameWithDetails(
     @Embedded val gameData: LibraryGameEntity,
 
     @Relation(
-        parentColumns = ["gameProgress"],
-        entityColumns = ["progressOption"]
-    )
-    val progressOption: GameProgressOptionEntity?,
-
-    @Relation(
         parentColumns = ["gameId"],
         entityColumns = ["gameId"],
     )

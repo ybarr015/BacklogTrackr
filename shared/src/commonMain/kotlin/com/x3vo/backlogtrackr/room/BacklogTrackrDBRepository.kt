@@ -109,7 +109,7 @@ class BacklogTrackrDBRepository (
                 timeToBeat = it.gameData.timeToBeat,
                 summary = it.gameData.summary,
                 isOwned = it.gameData.isOwned,
-                progressOption = GameProgressModel(it.progressOption?.progressOption ?: it.gameData.gameProgress),
+                progressOption = GameProgressModel(it.gameData.gameProgress),
                 platforms = it.platforms.map { platformEntity ->  PlatformModel(platformEntity.platformName) }.toSet(),
                 pcStores = it.pcStores.map { pcStoreEntity ->  PCStoreModel(pcStoreEntity.pcStoreName) }.toSet(),
                 addedAt = it.gameData.addedAt
@@ -128,7 +128,7 @@ class BacklogTrackrDBRepository (
                     timeToBeat = gameEntity.timeToBeat,
                     summary = gameEntity.summary,
                     isOwned = gameEntity.isOwned,
-                    progressOption = GameProgressModel(game.progressOption?.progressOption ?: gameEntity.gameProgress),
+                    progressOption = GameProgressModel(gameEntity.gameProgress),
                     platforms = game.platforms.map { PlatformModel(it.platformName) }.toSet(),
                     pcStores = game.pcStores.map { PCStoreModel(it.pcStoreName) }.toSet(),
                     addedAt = gameEntity.addedAt
