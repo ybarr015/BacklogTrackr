@@ -133,6 +133,9 @@ kotlin {
 
                 //datetime
                 implementation(libs.kotlinx.datetime)
+
+                //reorderable
+                implementation(libs.reorderable)
             }
         }
         commonTest.dependencies {
