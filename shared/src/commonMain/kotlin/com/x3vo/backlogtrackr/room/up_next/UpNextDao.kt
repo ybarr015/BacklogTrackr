@@ -6,6 +6,7 @@ import androidx.room3.OnConflictStrategy
 import androidx.room3.Query
 import androidx.room3.Transaction
 import androidx.room3.Upsert
+import com.x3vo.backlogtrackr.room.LibraryGame.LibraryGameEntity
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -15,6 +16,38 @@ interface UpNextDao {
     @Transaction
     @Query("SELECT * FROM UpNextTable ORDER BY position ASC")
     fun getUpNextGames(): Flow<List<UpNextGameWithDetails>>
+
+    @Query("SELECT EXISTS(SELECT 1 FROM LibraryGames)")
+    fun hasLibraryGames(): Flow<Boolean>
+
+    @Query("""
+        SELECT EXISTS(
+            SELECT 1 FROM LibraryGames
+            WHERE gameProgress != :inProgress
+              AND gameId NOT IN (SELECT gameId FROM UpNextTable)
+        )
+    """)
+    fun canAddRandom(inProgress: String): Flow<Boolean>
+
+    @Query("""
+        SELECT * FROM LibraryGames
+        WHERE gameProgress != :inProgress
+          AND gameId NOT IN (SELECT gameId FROM UpNextTable)
+        ORDER BY RANDOM()
+        LIMIT 1
+    """)
+    suspend fun getRandomGame(inProgress: String): LibraryGameEntity?
+
+    @Transaction
+    suspend fun addRandomGame(inProgress: String): String? {
+        val game = getRandomGame(inProgress) ?: return null
+        markInProgress(game.gameId, inProgress)
+        addUpNextGame(game.gameId)
+        return game.name
+    }
+
+    @Query("UPDATE LibraryGames SET gameProgress = :inProgress WHERE gameId = :gameId")
+    suspend fun markInProgress(gameId: Long, inProgress: String)
 
     //get a count of all items in the list
     @Query("SELECT COUNT(*) FROM UpNextTable")

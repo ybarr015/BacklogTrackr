@@ -132,14 +132,14 @@ class LibraryGameDetailViewModel (
             withContext(NonCancellable) {
                 val gameData = _libraryGame.value
                 val newGameSelections = _libraryGameOptions.value
-                if (backlogTrackrDBRepository.checkIfGameExistsInLibrary(gameData.gameId)) {
-                    backlogTrackrDBRepository.editLibraryGame(
-                        gameId = gameData.gameId,
-                        newOwnershipState = newGameSelections.isOwned,
-                        newProgressState = newGameSelections.selectedProgressOption,
-                        newPlatforms = newGameSelections.selectedPlatforms.toList(),
-                        newStores = newGameSelections.selectedStores.toList()
-                    )
+                val updated = backlogTrackrDBRepository.editLibraryGame(
+                    gameId = gameData.gameId,
+                    newOwnershipState = newGameSelections.isOwned,
+                    newProgressState = newGameSelections.selectedProgressOption,
+                    newPlatforms = newGameSelections.selectedPlatforms.toList(),
+                    newStores = newGameSelections.selectedStores.toList()
+                )
+                if (updated) {
                     loadGameDetails()
                     _editGameEvent.emit("Game Updated")
                 } else {

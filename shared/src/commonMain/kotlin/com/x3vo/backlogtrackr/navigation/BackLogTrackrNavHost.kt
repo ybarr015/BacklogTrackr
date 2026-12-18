@@ -254,7 +254,10 @@ fun BackLogTrackrNavHost(
                 )
             }
             composable<NavigationScreen.UpNextScreen> {
-                UpNextScreen()
+                UpNextScreen(
+                    handleNavToSearchScreen = { handleNavBarNavigation(NavigationScreen.GAMESEARCH, navController) },
+                    handleNavToLibraryScreen = { handleNavBarNavigation(NavigationScreen.LIBRARYGAMES, navController) }
+                )
             }
         }
     }

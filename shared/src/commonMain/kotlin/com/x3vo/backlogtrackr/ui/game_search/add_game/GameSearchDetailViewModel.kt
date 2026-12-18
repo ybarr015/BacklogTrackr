@@ -173,16 +173,13 @@ class GameSearchDetailViewModel(
 
             val platformsList = userSelections.selectedPlatforms.toList()
             val storesList = if(gameAttributeRepository.isPCPlatform(userSelections.selectedPlatforms)) userSelections.selectedStores.toList() else emptyList()
-            if (backlogTrackrDBRepository.checkIfGameExistsInLibrary(gameEntity.gameId)) {
-                _gameAddEvent.emit(GameAddEvent(message = "Game already exists in library"))
-            } else {
-                backlogTrackrDBRepository.addLibraryGame(
-                    game = gameEntity,
-                    platforms = platformsList.map { it.platformName },
-                    stores = storesList.map { it.pcStoreName }
-                )
-                _gameAddEvent.emit(GameAddEvent(message = "Game added to library"))
-            }
+            val added = backlogTrackrDBRepository.addLibraryGame(
+                game = gameEntity,
+                platforms = platformsList.map { it.platformName },
+                stores = storesList.map { it.pcStoreName }
+            )
+            val message = if (added) "Game added to library" else "Game already exists in library"
+            _gameAddEvent.emit(GameAddEvent(message = message))
         }
     }
 }

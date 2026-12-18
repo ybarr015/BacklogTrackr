@@ -1,35 +1,31 @@
 package com.x3vo.backlogtrackr.room
 
+import androidx.room3.withWriteTransaction
 import com.x3vo.backlogtrackr.domain.model.LibraryGameDetailModel
 import com.x3vo.backlogtrackr.room.LibraryGame.GamePcStoreCrossRef
 import com.x3vo.backlogtrackr.room.LibraryGame.GamePlatformCrossRef
-import com.x3vo.backlogtrackr.room.LibraryGame.LibraryGameDao
 import com.x3vo.backlogtrackr.room.LibraryGame.LibraryGameEntity
 import com.x3vo.backlogtrackr.room.game_attribute_settings.DefaultGameProgress
 import com.x3vo.backlogtrackr.room.game_attribute_settings.GameProgressModel
 import com.x3vo.backlogtrackr.room.game_attribute_settings.PCStoreModel
 import com.x3vo.backlogtrackr.room.game_attribute_settings.PlatformModel
 import com.x3vo.backlogtrackr.room.game_attribute_settings.gameprogress.GameProgressOptionEntity
-import com.x3vo.backlogtrackr.room.game_attribute_settings.gameprogress.GameProgressOptionsDao
-import com.x3vo.backlogtrackr.room.game_attribute_settings.pcstores.PCStoreDAO
 import com.x3vo.backlogtrackr.room.game_attribute_settings.pcstores.PCStoreEntity
-import com.x3vo.backlogtrackr.room.game_attribute_settings.platforms.PlatformDao
 import com.x3vo.backlogtrackr.room.game_attribute_settings.platforms.PlatformEntity
 import com.x3vo.backlogtrackr.room.game_attribute_settings.toGameProgressModel
-import com.x3vo.backlogtrackr.room.up_next.UpNextDao
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlin.Long
 import kotlin.collections.map
 
-
-class BacklogTrackrDBRepository (
-    private val platformDao: PlatformDao,
-    private val pcStoreDAO: PCStoreDAO,
-    private val gameProgressOptionsDao: GameProgressOptionsDao,
-    private val libraryGameDao: LibraryGameDao,
-    private val upNextDao: UpNextDao
+class BacklogTrackrDBRepository(
+    private val database: BacklogTrackrDatabase
 ) {
+    private val platformDao = database.getPlatformDao()
+    private val pcStoreDAO = database.getPCStoreDAO()
+    private val gameProgressOptionsDao = database.getGameProgressOptionsDao()
+    private val libraryGameDao = database.getLibraryGameDao()
+    private val upNextDao = database.getUpNextDao()
     //platforms
     val customPlatformsFlow: Flow<Set<PlatformModel>> = platformDao.getPlatformsFlow()
         .map { entities ->
@@ -144,19 +140,32 @@ class BacklogTrackrDBRepository (
         }
 
 
-    suspend fun addLibraryGame(game: LibraryGameEntity, platforms: List<String>, stores: List<String>) {
-        val platformLinks = platforms.map {
-            GamePlatformCrossRef(gameId = game.gameId, platformName = it)
-        }
-        val storeLinks = stores.map {
-            GamePcStoreCrossRef(gameId = game.gameId, pcStoreName = it)
-        }
+    suspend fun addLibraryGame(
+        game: LibraryGameEntity,
+        platforms: List<String>,
+        stores: List<String>
+    ): Boolean = database.withWriteTransaction {
+        if (libraryGameDao.checkIfGameExistsInLibrary(game.gameId)) return@withWriteTransaction false
 
-        libraryGameDao.addLibraryGame(game, platformLinks, storeLinks)
-        if(game.gameProgress == DefaultGameProgress.IN_PROGRESS.progressName) upNextDao.addUpNextGame(game.gameId)
+        libraryGameDao.addLibraryGame(
+            game,
+            platforms.map { GamePlatformCrossRef(game.gameId, it) },
+            stores.map { GamePcStoreCrossRef(game.gameId, it) }
+        )
+        if (game.gameProgress == DefaultGameProgress.IN_PROGRESS.progressName) {
+            upNextDao.addUpNextGame(game.gameId)
+        }
+        true
     }
 
-    suspend fun editLibraryGame(gameId: Long, newOwnershipState: Boolean, newProgressState: GameProgressModel, newPlatforms: List<PlatformModel>, newStores: List<PCStoreModel> ) {
+    suspend fun editLibraryGame(
+        gameId: Long,
+        newOwnershipState: Boolean,
+        newProgressState: GameProgressModel,
+        newPlatforms: List<PlatformModel>,
+        newStores: List<PCStoreModel>
+    ): Boolean = database.withWriteTransaction {
+        if (!libraryGameDao.checkIfGameExistsInLibrary(gameId)) return@withWriteTransaction false
 
         libraryGameDao.editLibraryGame(
             gameId = gameId,
@@ -171,14 +180,13 @@ class BacklogTrackrDBRepository (
         } else {
             upNextDao.removeUpNextGame(gameId)
         }
+        true
     }
 
-    suspend fun deleteLibraryGame(gameId: Long) {
+    suspend fun deleteLibraryGame(gameId: Long) = database.withWriteTransaction {
         upNextDao.removeUpNextGame(gameId)
         libraryGameDao.deleteLibraryGame(id = gameId)
     }
-
-    suspend fun checkIfGameExistsInLibrary(gameId: Long) = libraryGameDao.checkIfGameExistsInLibrary(gameId)
 
     val upNextGames = upNextDao.getUpNextGames().map { gameList ->
         gameList.map { game ->
@@ -197,6 +205,12 @@ class BacklogTrackrDBRepository (
             )
         }
     }
+
+    val hasLibraryGames = upNextDao.hasLibraryGames()
+    val canAddRandom = upNextDao.canAddRandom(DefaultGameProgress.IN_PROGRESS.progressName)
+
+    suspend fun addRandomUpNextGame(): String? =
+        upNextDao.addRandomGame(DefaultGameProgress.IN_PROGRESS.progressName)
 
     suspend fun updateUpNextOrder(newList: List<Long>) {
         upNextDao.updatePositions(newList)
