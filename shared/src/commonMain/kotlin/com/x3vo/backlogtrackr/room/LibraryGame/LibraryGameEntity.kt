@@ -6,7 +6,10 @@ import androidx.room3.ForeignKey
 import androidx.room3.Index
 import androidx.room3.PrimaryKey
 import androidx.room3.Relation
-import com.x3vo.backlogtrackr.room.game_attribute_settings.gameprogress.GameProgressOptionEntity
+import com.x3vo.backlogtrackr.domain.model.LibraryGameDetailModel
+import com.x3vo.backlogtrackr.room.game_attribute_settings.GameProgressModel
+import com.x3vo.backlogtrackr.room.game_attribute_settings.PCStoreModel
+import com.x3vo.backlogtrackr.room.game_attribute_settings.PlatformModel
 
 @Entity(
     tableName = "LibraryGames",
@@ -74,6 +77,19 @@ data class GameWithDetails(
     )
     val pcStores: List<GamePcStoreCrossRef>
 
+)
+
+fun GameWithDetails.toModel() = LibraryGameDetailModel(
+    gameId = gameData.gameId,
+    name = gameData.name,
+    coverUrl = gameData.coverUrl,
+    timeToBeat = gameData.timeToBeat,
+    summary = gameData.summary,
+    isOwned = gameData.isOwned,
+    progressOption = GameProgressModel(gameData.gameProgress),
+    platforms = platforms.map { PlatformModel(it.platformName) }.toSet(),
+    pcStores = pcStores.map { PCStoreModel(it.pcStoreName) }.toSet(),
+    addedAt = gameData.addedAt
 )
 
 
