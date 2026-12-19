@@ -9,7 +9,7 @@ import com.x3vo.backlogtrackr.room.LibraryGame.GameWithDetails
 import com.x3vo.backlogtrackr.room.LibraryGame.LibraryGameEntity
 
 @Entity(
-    tableName = "UpNextTable",
+    tableName = "CurrentlyPlayingTable",
     foreignKeys = [
         ForeignKey(
             entity = LibraryGameEntity::class,
@@ -19,13 +19,13 @@ import com.x3vo.backlogtrackr.room.LibraryGame.LibraryGameEntity
         )
     ]
 )
-data class UpNextEntity(
+data class CurrentlyPlayingEntity(
     @PrimaryKey val gameId: Long = 0,
     val position: Int = 0
 )
 
-data class UpNextGameWithDetails(
-    @Embedded val upNext: UpNextEntity,
+data class CurrentlyPlayingGameWithDetails(
+    @Embedded val currentlyPlaying: CurrentlyPlayingEntity,
     @Relation(
         entity = LibraryGameEntity::class,
         parentColumns = ["gameId"],

@@ -3,8 +3,10 @@ package com.x3vo.backlogtrackr.room
 import androidx.room3.AutoMigration
 import androidx.room3.ConstructedBy
 import androidx.room3.Database
+import androidx.room3.RenameTable
 import androidx.room3.RoomDatabase
 import androidx.room3.RoomDatabaseConstructor
+import androidx.room3.migration.AutoMigrationSpec
 import com.x3vo.backlogtrackr.room.LibraryGame.GamePcStoreCrossRef
 import com.x3vo.backlogtrackr.room.LibraryGame.GamePlatformCrossRef
 import com.x3vo.backlogtrackr.room.LibraryGame.LibraryGameDao
@@ -15,9 +17,13 @@ import com.x3vo.backlogtrackr.room.game_attribute_settings.pcstores.PCStoreDAO
 import com.x3vo.backlogtrackr.room.game_attribute_settings.pcstores.PCStoreEntity
 import com.x3vo.backlogtrackr.room.game_attribute_settings.platforms.PlatformDao
 import com.x3vo.backlogtrackr.room.game_attribute_settings.platforms.PlatformEntity
+import com.x3vo.backlogtrackr.room.up_next.QueueDao
 import com.x3vo.backlogtrackr.room.up_next.QueueEntity
-import com.x3vo.backlogtrackr.room.up_next.UpNextDao
-import com.x3vo.backlogtrackr.room.up_next.UpNextEntity
+import com.x3vo.backlogtrackr.room.up_next.CurrentlyPlayingDao
+import com.x3vo.backlogtrackr.room.up_next.CurrentlyPlayingEntity
+
+@RenameTable(fromTableName = "UpNextTable", toTableName = "CurrentlyPlayingTable")
+class RenameCurrentlyPlayingTable : AutoMigrationSpec
 
 @Database(
     entities = [
@@ -27,13 +33,14 @@ import com.x3vo.backlogtrackr.room.up_next.UpNextEntity
         LibraryGameEntity::class,
         GamePlatformCrossRef::class,
         GamePcStoreCrossRef::class,
-        UpNextEntity::class,
+        CurrentlyPlayingEntity::class,
         QueueEntity::class
     ],
-    version = 13,
+    version = 14,
     autoMigrations = [
         AutoMigration(from = 11, to = 12),
-        AutoMigration(from = 12, to = 13)
+        AutoMigration(from = 12, to = 13),
+        AutoMigration(from = 13, to = 14, spec = RenameCurrentlyPlayingTable::class)
     ],
     exportSchema = true
 )
@@ -43,7 +50,8 @@ abstract class BacklogTrackrDatabase : RoomDatabase() {
     abstract fun getPCStoreDAO(): PCStoreDAO
     abstract fun getGameProgressOptionsDao(): GameProgressOptionsDao
     abstract fun getLibraryGameDao(): LibraryGameDao
-    abstract fun getUpNextDao(): UpNextDao
+    abstract fun getCurrentlyPlayingDao(): CurrentlyPlayingDao
+    abstract fun getQueueDao(): QueueDao
 
 }
 

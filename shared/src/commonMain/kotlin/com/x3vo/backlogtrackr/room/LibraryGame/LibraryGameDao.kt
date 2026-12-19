@@ -9,14 +9,25 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface LibraryGameDao {
+    //checks if the library has games at all
+    @Query("SELECT EXISTS(SELECT 1 FROM LibraryGames)")
+    fun hasLibraryGames(): Flow<Boolean>
+
+    //gets the progress of the game selected
+    @Query("SELECT gameProgress FROM LibraryGames WHERE gameId = :gameId")
+    suspend fun getProgress(gameId: Long): String?
+
+    //get one library game details
     @Transaction
     @Query("SELECT * FROM LibraryGames WHERE gameId = :id")
     suspend fun getLibraryGameDetails(id: Long): GameWithDetails
 
+    //get all stored library game details
     @Transaction
     @Query("SELECT * FROM LibraryGames")
     fun getAllLibraryGameDetails(): Flow<List<GameWithDetails>>
 
+    //add a library game
     @Transaction
     suspend fun addLibraryGame(
         game:LibraryGameEntity,
@@ -33,6 +44,18 @@ interface LibraryGameDao {
 
     }
 
+    //insert functions for game, platforms, and stores
+
+    @Upsert
+    suspend fun insertLibraryGame(game: LibraryGameEntity)
+
+    @Insert
+    suspend fun insertPlatformsForGame(platforms: List<GamePlatformCrossRef>)
+
+    @Insert
+    suspend fun insertStoresForGame(stores: List<GamePcStoreCrossRef>)
+
+    //modify the library game
     @Transaction
     suspend fun editLibraryGame(
         gameId: Long,
@@ -52,6 +75,7 @@ interface LibraryGameDao {
         insertStoresForGame(newStores)
     }
 
+    //edit and delete operations
     @Query("UPDATE LibraryGames set isOwned = :updatedValue WHERE gameId = :gameId ")
     suspend fun editOwnership(updatedValue: Boolean, gameId: Long)
 
@@ -64,18 +88,10 @@ interface LibraryGameDao {
     @Query("DELETE FROM game_pc_store_cross_ref WHERE gameId = :gameId ")
     suspend fun deletePcStores(gameId: Long)
 
-    @Upsert
-    suspend fun insertLibraryGame(game: LibraryGameEntity)
-
-    @Insert
-    suspend fun insertPlatformsForGame(platforms: List<GamePlatformCrossRef>)
-
-    @Insert
-    suspend fun insertStoresForGame(stores: List<GamePcStoreCrossRef>)
-
     @Query("DELETE FROM LibraryGames WHERE gameId = :id")
     suspend fun deleteLibraryGame(id: Long)
 
+    //check if the game is in the database
     @Query("SELECT EXISTS(SELECT 1 FROM LibraryGames WHERE gameId = :gameId)")
     suspend fun checkIfGameExistsInLibrary(gameId: Long): Boolean
 }
