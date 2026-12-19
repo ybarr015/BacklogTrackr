@@ -25,11 +25,12 @@ fun DefaultPCStores.toPcStoreModel(): PCStoreModel {
 }
 
 enum class DefaultGameProgress(val progressName: String){
-    NOT_STARTED("Not Started"),
-    STARTED("Started"),
-    IN_PROGRESS("In Progress"),
-    FINISHED("Finished"),
-    DROPPED("Dropped")
+    NOT_STARTED("Not Started"), // games that have not been played at all
+    STARTED("Started"), // games that have been played a little but not committed to playing
+    IN_PROGRESS("In Progress"), //games that are currently being played
+    PAUSED("Paused"), //games that were in progress and still planning on playing but not active
+    FINISHED("Finished"), // games that are beaten
+    DROPPED("Dropped") //games that are decided not to play
 }
 fun DefaultGameProgress.toGameProgressModel(): GameProgressModel {
     return GameProgressModel(this.progressName)
