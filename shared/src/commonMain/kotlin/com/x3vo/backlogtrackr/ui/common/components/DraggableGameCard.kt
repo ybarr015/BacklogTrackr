@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
-
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -24,7 +23,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewScreenSizes
 import androidx.compose.ui.unit.dp
 import backlogtrackr.shared.generated.resources.Res
@@ -32,7 +30,6 @@ import backlogtrackr.shared.generated.resources.drag_handle
 import backlogtrackr.shared.generated.resources.ic_broken_image
 import backlogtrackr.shared.generated.resources.loading_img
 import coil3.compose.AsyncImage
-import com.x3vo.backlogtrackr.App
 import com.x3vo.backlogtrackr.utils.AppDimensions
 import org.jetbrains.compose.resources.painterResource
 import sh.calvin.reorderable.DragGestureDetector
@@ -42,6 +39,7 @@ import sh.calvin.reorderable.ReorderableCollectionItemScope
 fun DraggableGameCard(
     coverURL: String = "",
     name: String = "name",
+    progress: String? = null,
     scope: ReorderableCollectionItemScope,
     interactionSource: MutableInteractionSource,
     onDragStart: () -> Unit = {},
@@ -68,15 +66,25 @@ fun DraggableGameCard(
                 error = painterResource(Res.drawable.ic_broken_image),
                 placeholder = painterResource(Res.drawable.loading_img)
             )
-            Text(
-                text = name,
-                style = MaterialTheme.typography.bodySmall,
-                maxLines = 2,
-                minLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.weight(1f)
-            )
+            Column(
+                modifier = Modifier.weight(1f),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(
+                    text = name,
+                    style = MaterialTheme.typography.bodyMedium,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    textAlign = TextAlign.Center
+                )
+                if (progress != null) {
+                    Text(
+                        text = progress,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+            }
             IconButton(
                 onClick = {},
                 modifier = with(scope) {
@@ -122,6 +130,7 @@ private fun DraggableGameCardPreview() {
     DraggableGameCard(
         coverURL = "",
         name = "GameName",
+        progress = "In Progress",
         scope = previewReorderableScope,
         interactionSource = remember { MutableInteractionSource() }
     )
