@@ -20,7 +20,6 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.toRoute
 import com.x3vo.backlogtrackr.ui.common.components.NavigationBarCustom
 import com.x3vo.backlogtrackr.ui.settings.auth.AuthScreen
-import com.x3vo.backlogtrackr.ui.settings.gameprogressoptions.GameProgressSettingsScreen
 import com.x3vo.backlogtrackr.ui.game_search.add_game.GameSearchDetailScreen
 import com.x3vo.backlogtrackr.ui.game_search.search_games.GameSearchScreen
 import com.x3vo.backlogtrackr.ui.home.HomeScreen
@@ -53,9 +52,6 @@ sealed interface NavigationScreen {
 
     @Serializable
     object STORES : NavigationScreen
-
-    @Serializable
-    object GAMEPROGRESSOPTIONS : NavigationScreen
 
     @Serializable
     object SETTINGS : NavigationScreen {
@@ -227,7 +223,6 @@ fun BackLogTrackrNavHost(
             composable<NavigationScreen.SETTINGS> {
                 SettingsScreen(
                     navigateToAuth = { handleNavigation(NavigationScreen.AUTH,navController) },
-                    navigateToProgress = { handleNavigation(NavigationScreen.GAMEPROGRESSOPTIONS,navController) },
                     navigateToStores = { handleNavigation(NavigationScreen.STORES,navController) },
                     navigateToPlatforms = { handleNavigation(NavigationScreen.PLATFORMS,navController) },
                     navBackHandler = { navController.navigateUp() }
@@ -240,11 +235,6 @@ fun BackLogTrackrNavHost(
             }
             composable<NavigationScreen.STORES> {
                 StoresSettingsScreen(
-                    handleBackNavigation = { navController.navigateUp() }
-                )
-            }
-            composable<NavigationScreen.GAMEPROGRESSOPTIONS> {
-                GameProgressSettingsScreen(
                     handleBackNavigation = { navController.navigateUp() }
                 )
             }

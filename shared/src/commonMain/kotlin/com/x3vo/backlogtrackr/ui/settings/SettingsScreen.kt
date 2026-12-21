@@ -29,7 +29,6 @@ import org.jetbrains.compose.resources.painterResource
 fun SettingsScreen(
     modifier: Modifier = Modifier,
     navigateToAuth: () -> Unit = {},
-    navigateToProgress: () -> Unit = {},
     navigateToPlatforms: () -> Unit = {},
     navigateToStores: () -> Unit = {},
     navBackHandler: () -> Unit = {},
@@ -62,15 +61,6 @@ fun SettingsScreen(
                     settingName = "Platforms",
                     settingText = "Add custom platforms that are available for a game",
                     onClickHandler = navigateToPlatforms
-                )
-            }
-
-            item {
-                //progress
-                SettingsRow(
-                    settingName = "Progress Options",
-                    settingText = "Add custom progress states that are available for a game",
-                    onClickHandler = navigateToProgress
                 )
             }
 

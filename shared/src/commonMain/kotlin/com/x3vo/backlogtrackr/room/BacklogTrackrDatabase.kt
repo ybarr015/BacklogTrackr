@@ -11,8 +11,7 @@ import com.x3vo.backlogtrackr.room.LibraryGame.GamePcStoreCrossRef
 import com.x3vo.backlogtrackr.room.LibraryGame.GamePlatformCrossRef
 import com.x3vo.backlogtrackr.room.LibraryGame.LibraryGameDao
 import com.x3vo.backlogtrackr.room.LibraryGame.LibraryGameEntity
-import com.x3vo.backlogtrackr.room.game_attribute_settings.gameprogress.GameProgressOptionEntity
-import com.x3vo.backlogtrackr.room.game_attribute_settings.gameprogress.GameProgressOptionsDao
+import androidx.room3.DeleteTable
 import com.x3vo.backlogtrackr.room.game_attribute_settings.pcstores.PCStoreDAO
 import com.x3vo.backlogtrackr.room.game_attribute_settings.pcstores.PCStoreEntity
 import com.x3vo.backlogtrackr.room.game_attribute_settings.platforms.PlatformDao
@@ -25,22 +24,25 @@ import com.x3vo.backlogtrackr.room.up_next.CurrentlyPlayingEntity
 @RenameTable(fromTableName = "UpNextTable", toTableName = "CurrentlyPlayingTable")
 class RenameCurrentlyPlayingTable : AutoMigrationSpec
 
+@DeleteTable(tableName = "GameProgressOptions")
+class DeleteGameProgressOptions : AutoMigrationSpec
+
 @Database(
     entities = [
         PlatformEntity::class,
         PCStoreEntity::class,
-        GameProgressOptionEntity::class,
         LibraryGameEntity::class,
         GamePlatformCrossRef::class,
         GamePcStoreCrossRef::class,
         CurrentlyPlayingEntity::class,
         QueueEntity::class
     ],
-    version = 14,
+    version = 15,
     autoMigrations = [
         AutoMigration(from = 11, to = 12),
         AutoMigration(from = 12, to = 13),
-        AutoMigration(from = 13, to = 14, spec = RenameCurrentlyPlayingTable::class)
+        AutoMigration(from = 13, to = 14, spec = RenameCurrentlyPlayingTable::class),
+        AutoMigration(from = 14, to = 15, spec = DeleteGameProgressOptions::class)
     ],
     exportSchema = true
 )
@@ -48,7 +50,6 @@ class RenameCurrentlyPlayingTable : AutoMigrationSpec
 abstract class BacklogTrackrDatabase : RoomDatabase() {
     abstract fun getPlatformDao(): PlatformDao
     abstract fun getPCStoreDAO(): PCStoreDAO
-    abstract fun getGameProgressOptionsDao(): GameProgressOptionsDao
     abstract fun getLibraryGameDao(): LibraryGameDao
     abstract fun getCurrentlyPlayingDao(): CurrentlyPlayingDao
     abstract fun getQueueDao(): QueueDao

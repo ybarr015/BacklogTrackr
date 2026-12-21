@@ -2,6 +2,7 @@ package com.x3vo.backlogtrackr.room.game_attribute_settings
 
 import com.x3vo.backlogtrackr.room.BacklogTrackrDBRepository
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 
 class GameAttributeRepository (
@@ -42,17 +43,5 @@ class GameAttributeRepository (
         }
     val customPCStores: Flow<Set<PCStoreModel>> = dbRepo.customPCStoresFlow
 
-    val defaultGameProgressStates = DefaultGameProgressSet
-    val allAvailableProgressStates: Flow<Set<GameProgressModel>> = dbRepo.customGameProgressOptionsFlow
-        .map { dbItems ->
-            dbItems + defaultGameProgressStates
-        }
-    val customGameProgressStates: Flow<Set<GameProgressModel>> = dbRepo.customGameProgressOptionsFlow
-
-
-
-
-
-
-
+    val allAvailableProgressStates = flowOf(DefaultGameProgressSet)
 }
