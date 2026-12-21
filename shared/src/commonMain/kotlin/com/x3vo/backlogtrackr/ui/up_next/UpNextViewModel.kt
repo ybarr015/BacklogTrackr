@@ -13,10 +13,16 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 data class UpNextUiState(
-    val upNextGames: List<LibraryGameDetailModel> = emptyList(),
+    val currentlyPlayingGames: List<LibraryGameDetailModel> = emptyList(),
+    val queueGames: List<LibraryGameDetailModel> = emptyList(),
     val hasLibraryGames: Boolean = false,
     val canAddRandom: Boolean = false,
     val isLoading: Boolean = true
+)
+
+data class UpNextMessage(
+    val text: String,
+    val undo: (() -> Unit)? = null
 )
 
 class UpNextViewModel(
@@ -24,12 +30,15 @@ class UpNextViewModel(
 ) : ViewModel() {
 
     val uiState: StateFlow<UpNextUiState> = combine(
-        dbRepository.upNextGames,
+        dbRepository.currentlyPlayingGames,
+        dbRepository.queueGames,
         dbRepository.hasLibraryGames,
         dbRepository.canAddRandom
-    ) { upNextList, hasLibraryGames, canAddRandom ->
+    ) { currentlyPlayingList, queueGames, hasLibraryGames, canAddRandom ->
+        val currentlyPlayingIds = currentlyPlayingList.mapTo(mutableSetOf()) { it.gameId }
         UpNextUiState(
-            upNextGames = upNextList,
+            currentlyPlayingGames = currentlyPlayingList,
+            queueGames = queueGames.filterNot { it.gameId in currentlyPlayingIds },
             hasLibraryGames = hasLibraryGames,
             canAddRandom = canAddRandom,
             isLoading = false
@@ -40,35 +49,58 @@ class UpNextViewModel(
         initialValue = UpNextUiState()
     )
 
-    private val _randomPickEvent = MutableSharedFlow<String>()
-    val randomPickEvent = _randomPickEvent.asSharedFlow()
+    private val _messages = MutableSharedFlow<UpNextMessage>()
+    val messages = _messages.asSharedFlow()
 
     fun addRandomGame() {
         viewModelScope.launch {
-            val gameName = dbRepository.addRandomUpNextGame()
+            val gameName = dbRepository.addRandomQueueGame()
             if (gameName != null) {
-                _randomPickEvent.emit("Added $gameName to Up Next")
+                _messages.emit(UpNextMessage("Added $gameName to Queue"))
             } else {
-                _randomPickEvent.emit("No more games to add from your library")
+                _messages.emit(UpNextMessage("No more games to add from your library"))
             }
         }
     }
 
-    fun shuffleUpNext() {
-        val games = uiState.value.upNextGames
-        if (games.size < 2) return
-
-        val shuffled = games.toMutableList()
-        do {
-            shuffled.shuffle()
-        } while (shuffled == games)
-        onOrderChanged(shuffled)
-    }
-
-    fun onOrderChanged(reorderedList: List<LibraryGameDetailModel>) {
+    fun moveFromCurrentlyPlayingToQueue(game: LibraryGameDetailModel, position: Int) {
         viewModelScope.launch {
-            dbRepository.updateUpNextOrder(reorderedList.map { it.gameId })
+            if (dbRepository.moveFromCurrentlyPlayingToQueue(game.gameId, position)) {
+                _messages.emit(UpNextMessage("Paused ${game.name} and moved it to Queue"))
+            }
         }
     }
 
+    fun moveFromQueueToCurrentlyPlaying(game: LibraryGameDetailModel, position: Int) {
+        viewModelScope.launch {
+            if (dbRepository.moveFromQueueToCurrentlyPlaying(game.gameId, position)) {
+                _messages.emit(UpNextMessage("Moved ${game.name} to In Progress"))
+            }
+        }
+    }
+
+    fun removeFromQueue(game: LibraryGameDetailModel) {
+        viewModelScope.launch {
+            val index = dbRepository.removeFromQueue(game.gameId) ?: return@launch
+            _messages.emit(UpNextMessage("Removed ${game.name} from Queue") {
+                viewModelScope.launch { dbRepository.addToQueue(game.gameId, index) }
+            })
+        }
+    }
+
+    fun shuffleQueue() {
+        viewModelScope.launch { dbRepository.shuffleQueue() }
+    }
+
+    fun moveQueueGame(gameId: Long, oldPosition: Int, newPosition: Int) {
+        viewModelScope.launch {
+            dbRepository.moveQueueGame(gameId, oldPosition, newPosition)
+        }
+    }
+
+    fun moveCurrentlyPlayingGame(gameId: Long, oldPosition: Int, newPosition: Int) {
+        viewModelScope.launch {
+            dbRepository.moveCurrentlyPlayingGame(gameId, oldPosition, newPosition)
+        }
+    }
 }

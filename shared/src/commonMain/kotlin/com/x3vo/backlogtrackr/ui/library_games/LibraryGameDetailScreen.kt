@@ -1,16 +1,21 @@
 package com.x3vo.backlogtrackr.ui.library_games
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
@@ -32,6 +37,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
@@ -86,6 +92,7 @@ fun LibraryGameDetailScreen(
         onPlatformSelection = viewModel::updatePlatformSelection,
         onPcStoreSelection = viewModel::updatePcStoreSelection,
         onProgressSelection = viewModel::updateProgressSelection,
+        onQueueSelection = viewModel::updateQueueSelection,
         isPcSelected = viewModel::isPcSelected,
         onGameDelete = {
             viewModel.deleteGame(it)
@@ -107,6 +114,7 @@ private fun LibraryGameDetailScreenContent(
     onOwnershipUpdate: (Boolean) -> Unit = {},
     onPlatformSelection: (PlatformModel, Boolean) -> Unit = { _, _ -> },
     onPcStoreSelection: (PCStoreModel, Boolean) -> Unit = { _, _ -> },
+    onQueueSelection: (Boolean) -> Unit = {},
     onProgressSelection: (GameProgressModel) -> Unit = {},
     isPcSelected: (Set<PlatformModel>) -> Boolean = { _ -> false},
     onGameDelete: (Long) -> Unit = {},
@@ -125,6 +133,16 @@ private fun LibraryGameDetailScreenContent(
         snackBarHostState = snackbarHostState,
         modifier = modifier
     ) {
+        if (!libraryGameOptions.gameDetailsLoaded) {
+            Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center
+            ) {
+                CircularProgressIndicator()
+            }
+            return@ScreenWithBackNav
+        }
+
         LazyColumn(
             verticalArrangement = Arrangement.spacedBy(AppDimensions.paddingSmall),
             horizontalAlignment = Alignment.Start,
@@ -294,6 +312,26 @@ private fun LibraryGameDetailScreenContent(
                 }
             }
 
+            if (libraryGameOptions.showQueueOption) {
+                item {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().toggleable(
+                            value = libraryGameOptions.isQueued,
+                            role = Role.Checkbox,
+                            onValueChange = onQueueSelection
+                        ).padding(vertical = AppDimensions.paddingSmall),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Checkbox(checked = libraryGameOptions.isQueued, onCheckedChange = null)
+                        Text(
+                            text = "Include in Up Next queue",
+                            style = MaterialTheme.typography.bodyLarge,
+                            modifier = Modifier.padding(start = AppDimensions.paddingSmall)
+                        )
+                    }
+                }
+            }
+
             item {
                 Row(
                     horizontalArrangement = Arrangement.Center,
@@ -301,9 +339,7 @@ private fun LibraryGameDetailScreenContent(
                     modifier = Modifier.fillMaxWidth()
                 ) {
 
-                    Button(
-                        onClick = { onGameEdit() }
-                    ) {
+                    Button(onClick = onGameEdit) {
                         Text("Save Changes")
                     }
                     Spacer(
@@ -340,6 +376,9 @@ fun LibraryGameDetailScreenPreview() {
             availablePlatforms = emptySet(),
             availablePcStores = emptySet(),
             availableProgressOptions = emptySet(),
+            isQueued = true,
+            gameDetailsLoaded = true,
+            selectedProgressOption = GameProgressModel("Started"),
             isOwned = true,
             selectedPlatforms = emptySet(),
             selectedStores = emptySet()

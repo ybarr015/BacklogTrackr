@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -45,6 +46,7 @@ class LibraryGameDetailViewModel (
     private fun loadGameDetails() {
         viewModelScope.launch {
             val game = backlogTrackrDBRepository.getLibraryGame(gameId)
+            val queued = backlogTrackrDBRepository.isQueued(gameId).first()
             _libraryGame.update {
                 game
             }
@@ -53,7 +55,9 @@ class LibraryGameDetailViewModel (
                     isOwned = _libraryGame.value.isOwned,
                     selectedPlatforms = _libraryGame.value.platforms,
                     selectedStores = _libraryGame.value.pcStores,
-                    selectedProgressOption = _libraryGame.value.progressOption
+                    selectedProgressOption = game.progressOption,
+                    isQueued = queued,
+                    gameDetailsLoaded = true
                 )
             }
         }
@@ -113,6 +117,12 @@ class LibraryGameDetailViewModel (
         }
     }
 
+    fun updateQueueSelection(queued: Boolean) {
+        _libraryGameOptions.update { state ->
+            state.copy(isQueued = queued)
+        }
+    }
+
     fun updateProgressSelection(progress: GameProgressModel) {
         _libraryGameOptions.update { state ->
             state.copy(selectedProgressOption = progress)
@@ -137,7 +147,8 @@ class LibraryGameDetailViewModel (
                     newOwnershipState = newGameSelections.isOwned,
                     newProgressState = newGameSelections.selectedProgressOption,
                     newPlatforms = newGameSelections.selectedPlatforms.toList(),
-                    newStores = newGameSelections.selectedStores.toList()
+                    newStores = newGameSelections.selectedStores.toList(),
+                    isQueued = newGameSelections.isQueued
                 )
                 if (updated) {
                     loadGameDetails()
@@ -161,5 +172,10 @@ data class LibraryGameDetailOptions(
     val isOwned: Boolean = true,
     val selectedPlatforms: Set<PlatformModel> = emptySet(),
     val selectedStores: Set<PCStoreModel> = emptySet(),
+    val isQueued: Boolean = false,
+    val gameDetailsLoaded: Boolean = false,
     val selectedProgressOption: GameProgressModel = DefaultGameProgress.IN_PROGRESS.toGameProgressModel()
-)
+) {
+    val showQueueOption: Boolean
+        get() = selectedProgressOption.progressName != DefaultGameProgress.IN_PROGRESS.progressName
+}
