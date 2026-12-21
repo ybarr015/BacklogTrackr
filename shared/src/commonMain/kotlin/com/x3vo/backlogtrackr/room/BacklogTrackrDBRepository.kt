@@ -12,8 +12,10 @@ import com.x3vo.backlogtrackr.room.game_attribute_settings.PCStoreModel
 import com.x3vo.backlogtrackr.room.game_attribute_settings.PlatformModel
 import com.x3vo.backlogtrackr.room.game_attribute_settings.pcstores.PCStoreEntity
 import com.x3vo.backlogtrackr.room.game_attribute_settings.platforms.PlatformEntity
+import com.x3vo.backlogtrackr.room.ratings.GameRatingEntity
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlin.time.Clock
 
 class BacklogTrackrDBRepository(
     private val database: BacklogTrackrDatabase
@@ -25,6 +27,7 @@ class BacklogTrackrDBRepository(
     private val libraryGameDao = database.getLibraryGameDao()
     private val currentlyPlayingDao = database.getCurrentlyPlayingDao()
     private val queueDao = database.getQueueDao()
+    private val gameRatingDao = database.getGameRatingDao()
 
     //platform utilities
     val customPlatformsFlow: Flow<Set<PlatformModel>> = platformDao.getPlatformsFlow()
@@ -76,6 +79,19 @@ class BacklogTrackrDBRepository(
         pcStoreDAO.deletePCStore(storeName)
     }
 
+    //Game Rating Functions
+    suspend fun getGameRating(gameId: Long): Int? = gameRatingDao.getGameRating(gameId)
+
+    suspend fun saveGameRating(gameId: Long, rating: Int) {
+        val ratedAt = Clock.System.now().toEpochMilliseconds()
+        val gameRating = GameRatingEntity(gameId, rating, ratedAt)
+        gameRatingDao.saveGameRating(gameRating)
+    }
+
+    suspend fun deleteGameRating(gameId: Long) {
+        gameRatingDao.deleteGameRating(gameId)
+    }
+
     //Library Game Functions
 
 
@@ -114,6 +130,7 @@ class BacklogTrackrDBRepository(
         newProgressState: GameProgressModel,
         newPlatforms: List<PlatformModel>,
         newStores: List<PCStoreModel>,
+        newRating: Int?,
         isQueued: Boolean
     ): Boolean = database.withWriteTransaction {
         if (!libraryGameDao.checkIfGameExistsInLibrary(gameId)) return@withWriteTransaction false
@@ -125,6 +142,14 @@ class BacklogTrackrDBRepository(
             newPlatforms = newPlatforms.map { GamePlatformCrossRef(gameId, platformName = it.platformName) },
             newStores = newStores.map { GamePcStoreCrossRef(gameId, pcStoreName = it.pcStoreName) }
         )
+
+        if (newRating != getGameRating(gameId)) {
+            if (newRating == null) {
+                deleteGameRating(gameId)
+            } else {
+                saveGameRating(gameId, newRating)
+            }
+        }
 
         if (newProgressState.progressName == inProgress) {
             queueDao.removeGame(gameId)
