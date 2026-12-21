@@ -10,7 +10,6 @@ import com.x3vo.backlogtrackr.room.game_attribute_settings.DefaultGameProgress
 import com.x3vo.backlogtrackr.room.game_attribute_settings.GameProgressModel
 import com.x3vo.backlogtrackr.room.game_attribute_settings.PCStoreModel
 import com.x3vo.backlogtrackr.room.game_attribute_settings.PlatformModel
-import com.x3vo.backlogtrackr.room.game_attribute_settings.gameprogress.GameProgressOptionEntity
 import com.x3vo.backlogtrackr.room.game_attribute_settings.pcstores.PCStoreEntity
 import com.x3vo.backlogtrackr.room.game_attribute_settings.platforms.PlatformEntity
 import kotlinx.coroutines.flow.Flow
@@ -23,7 +22,6 @@ class BacklogTrackrDBRepository(
     //Dao Definitions
     private val platformDao = database.getPlatformDao()
     private val pcStoreDAO = database.getPCStoreDAO()
-    private val gameProgressOptionsDao = database.getGameProgressOptionsDao()
     private val libraryGameDao = database.getLibraryGameDao()
     private val currentlyPlayingDao = database.getCurrentlyPlayingDao()
     private val queueDao = database.getQueueDao()
@@ -77,32 +75,6 @@ class BacklogTrackrDBRepository(
     suspend fun deletePCStore(storeName: String) {
         pcStoreDAO.deletePCStore(storeName)
     }
-
-    //gameprogress utilities
-    val customGameProgressOptionsFlow: Flow<Set<GameProgressModel>> = gameProgressOptionsDao.getGameProgressOptionsFlow()
-        .map { entities ->
-            entities.map {
-                GameProgressModel(
-                    progressName = it.progressOption
-                )
-            }.toSet()
-        }
-
-    suspend fun resetGameProgressOptions() {
-        gameProgressOptionsDao.deleteAllGameProgressOptions()
-    }
-
-    suspend fun addGameProgressOption(progressOption: String) {
-        val newEntity = GameProgressOptionEntity(
-            progressOption = progressOption
-        )
-        gameProgressOptionsDao.addGameProgressOption(newEntity)
-    }
-
-    suspend fun deleteGameProgressOption(progressOption: String) {
-        gameProgressOptionsDao.deleteGameProgressOption(progressOption)
-    }
-
 
     //Library Game Functions
 
