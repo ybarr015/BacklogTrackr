@@ -28,6 +28,7 @@ import com.x3vo.backlogtrackr.ui.library_games.LibraryGamesScreen
 import com.x3vo.backlogtrackr.ui.settings.platforms.PlatformSettingsScreen
 import com.x3vo.backlogtrackr.ui.settings.SettingsScreen
 import com.x3vo.backlogtrackr.ui.settings.stores.StoresSettingsScreen
+import com.x3vo.backlogtrackr.ui.ratings.RatingsScreen
 import com.x3vo.backlogtrackr.ui.up_next.UpNextScreen
 import kotlinx.serialization.Serializable
 
@@ -72,6 +73,9 @@ sealed interface NavigationScreen {
     @Serializable
     object UpNextScreen: NavigationScreen
 
+    @Serializable
+    object RatingsScreen: NavigationScreen
+
     companion object {
         val homeScreenCards = listOf<HomeScreenCard>(
             HomeScreenCard(GAMESEARCH, GAMESEARCH.cardName),
@@ -80,7 +84,7 @@ sealed interface NavigationScreen {
         )
 
         val navBarRoutes: List<NavigationScreen> = listOf(LIBRARYGAMES, GAMESEARCH)
-        val menuRoutes: List<NavigationScreen> = listOf(UpNextScreen)
+        val menuRoutes: List<NavigationScreen> = listOf(UpNextScreen, RatingsScreen)
 
     }
 
@@ -117,6 +121,8 @@ fun BackLogTrackrNavHost(
                         NavigationScreen.GAMESEARCH
                     } else if (destination.hasRoute(NavigationScreen.UpNextScreen::class)) {
                         NavigationScreen.UpNextScreen
+                    } else if (destination.hasRoute(NavigationScreen.RatingsScreen::class)) {
+                        NavigationScreen.RatingsScreen
                     } else {
                         NavigationScreen.LIBRARYGAMES
                     }
@@ -245,6 +251,13 @@ fun BackLogTrackrNavHost(
             }
             composable<NavigationScreen.UpNextScreen> {
                 UpNextScreen()
+            }
+            composable<NavigationScreen.RatingsScreen> {
+                RatingsScreen(
+                    onGameClick = { gameId ->
+                        handleNavigation(NavigationScreen.LIBRARY_GAME_DETAIL(gameId), navController)
+                    }
+                )
             }
         }
     }

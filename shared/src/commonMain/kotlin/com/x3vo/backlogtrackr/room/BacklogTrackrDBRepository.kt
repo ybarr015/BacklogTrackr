@@ -2,6 +2,7 @@ package com.x3vo.backlogtrackr.room
 
 import androidx.room3.withWriteTransaction
 import com.x3vo.backlogtrackr.domain.model.LibraryGameDetailModel
+import com.x3vo.backlogtrackr.domain.model.RatedGameModel
 import com.x3vo.backlogtrackr.room.LibraryGame.GamePcStoreCrossRef
 import com.x3vo.backlogtrackr.room.LibraryGame.GamePlatformCrossRef
 import com.x3vo.backlogtrackr.room.LibraryGame.LibraryGameEntity
@@ -80,6 +81,8 @@ class BacklogTrackrDBRepository(
     }
 
     //Game Rating Functions
+    val ratedGamesFlow: Flow<List<RatedGameModel>> = gameRatingDao.getRatedGames()
+
     suspend fun getGameRating(gameId: Long): Int? = gameRatingDao.getGameRating(gameId)
 
     suspend fun saveGameRating(gameId: Long, rating: Int) {

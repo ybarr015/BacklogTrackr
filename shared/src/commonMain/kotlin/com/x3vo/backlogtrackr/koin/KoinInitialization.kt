@@ -13,6 +13,7 @@ import com.x3vo.backlogtrackr.ui.game_search.add_game.GameSearchDetailViewModel
 import com.x3vo.backlogtrackr.ui.game_search.search_games.GameSearchViewModel
 import com.x3vo.backlogtrackr.ui.library_games.LibraryGameDetailViewModel
 import com.x3vo.backlogtrackr.ui.library_games.LibraryGamesViewModel
+import com.x3vo.backlogtrackr.ui.ratings.RatingsViewModel
 import com.x3vo.backlogtrackr.ui.settings.auth.AuthViewModel
 import com.x3vo.backlogtrackr.ui.settings.platforms.PlatformViewModel
 import com.x3vo.backlogtrackr.ui.settings.stores.StoresSettingsViewModel
@@ -147,6 +148,7 @@ val appModule = module{
     viewModelOf(::PlatformViewModel)
     viewModelOf(::StoresSettingsViewModel)
     viewModelOf(::LibraryGamesViewModel)
+    viewModelOf(::RatingsViewModel)
     viewModelOf(::LibraryGameDetailViewModel)
     viewModelOf(::UpNextViewModel)
 }
