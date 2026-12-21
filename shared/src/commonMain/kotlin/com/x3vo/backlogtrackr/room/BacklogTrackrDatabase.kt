@@ -16,6 +16,8 @@ import com.x3vo.backlogtrackr.room.game_attribute_settings.pcstores.PCStoreDAO
 import com.x3vo.backlogtrackr.room.game_attribute_settings.pcstores.PCStoreEntity
 import com.x3vo.backlogtrackr.room.game_attribute_settings.platforms.PlatformDao
 import com.x3vo.backlogtrackr.room.game_attribute_settings.platforms.PlatformEntity
+import com.x3vo.backlogtrackr.room.ratings.GameRatingDao
+import com.x3vo.backlogtrackr.room.ratings.GameRatingEntity
 import com.x3vo.backlogtrackr.room.up_next.QueueDao
 import com.x3vo.backlogtrackr.room.up_next.QueueEntity
 import com.x3vo.backlogtrackr.room.up_next.CurrentlyPlayingDao
@@ -35,14 +37,16 @@ class DeleteGameProgressOptions : AutoMigrationSpec
         GamePlatformCrossRef::class,
         GamePcStoreCrossRef::class,
         CurrentlyPlayingEntity::class,
-        QueueEntity::class
+        QueueEntity::class,
+        GameRatingEntity::class
     ],
-    version = 15,
+    version = 16,
     autoMigrations = [
         AutoMigration(from = 11, to = 12),
         AutoMigration(from = 12, to = 13),
         AutoMigration(from = 13, to = 14, spec = RenameCurrentlyPlayingTable::class),
-        AutoMigration(from = 14, to = 15, spec = DeleteGameProgressOptions::class)
+        AutoMigration(from = 14, to = 15, spec = DeleteGameProgressOptions::class),
+        AutoMigration(from = 15, to = 16)
     ],
     exportSchema = true
 )
@@ -53,6 +57,7 @@ abstract class BacklogTrackrDatabase : RoomDatabase() {
     abstract fun getLibraryGameDao(): LibraryGameDao
     abstract fun getCurrentlyPlayingDao(): CurrentlyPlayingDao
     abstract fun getQueueDao(): QueueDao
+    abstract fun getGameRatingDao(): GameRatingDao
 
 }
 

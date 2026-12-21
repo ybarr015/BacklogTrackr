@@ -46,6 +46,7 @@ class LibraryGameDetailViewModel (
     private fun loadGameDetails() {
         viewModelScope.launch {
             val game = backlogTrackrDBRepository.getLibraryGame(gameId)
+            val rating = backlogTrackrDBRepository.getGameRating(gameId)
             val queued = backlogTrackrDBRepository.isQueued(gameId).first()
             _libraryGame.update {
                 game
@@ -56,6 +57,7 @@ class LibraryGameDetailViewModel (
                     selectedPlatforms = _libraryGame.value.platforms,
                     selectedStores = _libraryGame.value.pcStores,
                     selectedProgressOption = game.progressOption,
+                    selectedRating = rating,
                     isQueued = queued,
                     gameDetailsLoaded = true
                 )
@@ -130,6 +132,11 @@ class LibraryGameDetailViewModel (
     }
 
 
+    fun updateRatingSelection(rating: Int?) {
+        _libraryGameOptions.update { state ->
+            state.copy(selectedRating = rating)
+        }
+    }
 
     fun deleteGame(gameId: Long) {
         viewModelScope.launch {
@@ -148,6 +155,7 @@ class LibraryGameDetailViewModel (
                     newProgressState = newGameSelections.selectedProgressOption,
                     newPlatforms = newGameSelections.selectedPlatforms.toList(),
                     newStores = newGameSelections.selectedStores.toList(),
+                    newRating = newGameSelections.selectedRating,
                     isQueued = newGameSelections.isQueued
                 )
                 if (updated) {
@@ -172,6 +180,7 @@ data class LibraryGameDetailOptions(
     val isOwned: Boolean = true,
     val selectedPlatforms: Set<PlatformModel> = emptySet(),
     val selectedStores: Set<PCStoreModel> = emptySet(),
+    val selectedRating: Int? = null,
     val isQueued: Boolean = false,
     val gameDetailsLoaded: Boolean = false,
     val selectedProgressOption: GameProgressModel = DefaultGameProgress.IN_PROGRESS.toGameProgressModel()

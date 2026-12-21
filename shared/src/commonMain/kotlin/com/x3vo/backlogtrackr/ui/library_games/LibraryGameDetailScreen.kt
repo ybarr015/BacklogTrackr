@@ -43,7 +43,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import backlogtrackr.shared.generated.resources.Res
 import backlogtrackr.shared.generated.resources.ic_broken_image
@@ -53,6 +52,7 @@ import com.x3vo.backlogtrackr.domain.model.LibraryGameDetailModel
 import com.x3vo.backlogtrackr.room.game_attribute_settings.GameProgressModel
 import com.x3vo.backlogtrackr.room.game_attribute_settings.PCStoreModel
 import com.x3vo.backlogtrackr.room.game_attribute_settings.PlatformModel
+import com.x3vo.backlogtrackr.ui.common.components.GameRatingStars
 import com.x3vo.backlogtrackr.ui.common.screen.ScreenWithBackNav
 import com.x3vo.backlogtrackr.utils.AppDimensions
 import kotlinx.coroutines.flow.collectLatest
@@ -92,6 +92,7 @@ fun LibraryGameDetailScreen(
         onPlatformSelection = viewModel::updatePlatformSelection,
         onPcStoreSelection = viewModel::updatePcStoreSelection,
         onProgressSelection = viewModel::updateProgressSelection,
+        onRatingSelection = viewModel::updateRatingSelection,
         onQueueSelection = viewModel::updateQueueSelection,
         isPcSelected = viewModel::isPcSelected,
         onGameDelete = {
@@ -114,6 +115,7 @@ private fun LibraryGameDetailScreenContent(
     onOwnershipUpdate: (Boolean) -> Unit = {},
     onPlatformSelection: (PlatformModel, Boolean) -> Unit = { _, _ -> },
     onPcStoreSelection: (PCStoreModel, Boolean) -> Unit = { _, _ -> },
+    onRatingSelection: (Int?) -> Unit = {},
     onQueueSelection: (Boolean) -> Unit = {},
     onProgressSelection: (GameProgressModel) -> Unit = {},
     isPcSelected: (Set<PlatformModel>) -> Boolean = { _ -> false},
@@ -157,7 +159,10 @@ private fun LibraryGameDetailScreenContent(
                     AsyncImage(
                         model = libraryGame.coverUrl,
                         contentDescription = "network image",
-                        modifier = Modifier.size(height = 200.dp, width = 150.dp),
+                        modifier = Modifier.size(
+                            height = AppDimensions.gameDetailCoverHeight,
+                            width = AppDimensions.gameDetailCoverWidth
+                        ),
                         contentScale = ContentScale.Crop,
                         error = painterResource(Res.drawable.ic_broken_image),
                         placeholder = painterResource(Res.drawable.loading_img)
@@ -231,7 +236,7 @@ private fun LibraryGameDetailScreenContent(
                             style = MaterialTheme.typography.bodyLarge
                         )
                         FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            horizontalArrangement = Arrangement.spacedBy(AppDimensions.paddingSmall)
                         ) {
                             libraryGameOptions.availablePlatforms.forEach { platform ->
                                 val isSelected =
@@ -253,7 +258,7 @@ private fun LibraryGameDetailScreenContent(
                             style = MaterialTheme.typography.bodyLarge
                         )
                         FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(AppDimensions.paddingSmall),
                         ) {
                             libraryGameOptions.availablePcStores.forEach { store ->
                                 val isSelected = libraryGameOptions.selectedStores.contains(store)
@@ -310,6 +315,13 @@ private fun LibraryGameDetailScreenContent(
                         }
                     }
                 }
+            }
+
+            item {
+                GameRatingStars(
+                    rating = libraryGameOptions.selectedRating,
+                    onRatingSelected = onRatingSelection
+                )
             }
 
             if (libraryGameOptions.showQueueOption) {
