@@ -50,12 +50,17 @@ val generateSharedBuildConfig by tasks.registering(GenerateBuildConfigTask::clas
 }
 
 kotlin {
+    compilerOptions {
+        freeCompilerArgs.add("-Xexpect-actual-classes")
+    }
+
     listOf(
         iosArm64(),
         iosSimulatorArm64()
     ).forEach { iosTarget ->
         iosTarget.binaries.framework {
             baseName = "Shared"
+            binaryOption("bundleId", "com.x3vo.backlogtrackr.shared")
             isStatic = true
         }
     }
