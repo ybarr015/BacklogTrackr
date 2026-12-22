@@ -9,6 +9,7 @@ import com.x3vo.backlogtrackr.room.game_attribute_settings.GameAttributeReposito
 import com.x3vo.backlogtrackr.room.game_attribute_settings.GameProgressModel
 import com.x3vo.backlogtrackr.room.game_attribute_settings.PCStoreModel
 import com.x3vo.backlogtrackr.room.game_attribute_settings.PlatformModel
+import com.x3vo.backlogtrackr.room.game_history.GameHistoryRepository
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -22,9 +23,12 @@ import kotlinx.coroutines.withContext
 class LibraryGameDetailViewModel (
     private val gameId: Long,
     private val gameAttributeRepository: GameAttributeRepository,
-    private val backlogTrackrDBRepository: BacklogTrackrDBRepository
+    private val backlogTrackrDBRepository: BacklogTrackrDBRepository,
+    gameHistoryRepository: GameHistoryRepository
 ): ViewModel()
 {
+    val gameHistory = gameHistoryRepository.getGameHistory(gameId)
+
     private val _libraryGame = MutableStateFlow(LibraryGameDetailModel())
     val libraryGame: StateFlow<LibraryGameDetailModel> = _libraryGame.asStateFlow()
 
