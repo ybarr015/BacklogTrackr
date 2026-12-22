@@ -1,0 +1,19 @@
+package com.x3vo.backlogtrackr.room.game_history
+
+enum class GameHistoryChangeType {
+    GAME_ADDED,
+    PROGRESS_CHANGED,
+    OWNERSHIP_CHANGED,
+    PLATFORM_ADDED,
+    PLATFORM_REMOVED,
+    PC_STORE_ADDED,
+    PC_STORE_REMOVED,
+    RATING_ADDED,
+    RATING_CHANGED,
+    RATING_REMOVED,
+    NOTES_ADDED,
+    NOTES_UPDATED,
+    NOTES_REMOVED,
+    QUEUE_ADDED,
+    QUEUE_REMOVED
+}
