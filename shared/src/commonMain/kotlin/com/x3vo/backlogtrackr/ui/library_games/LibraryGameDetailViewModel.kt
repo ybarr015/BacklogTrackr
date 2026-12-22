@@ -43,22 +43,29 @@ class LibraryGameDetailViewModel (
         observeProgressOptions()
     }
 
-    private fun loadGameDetails() {
+    private fun loadGameDetails(submitted: LibraryGameSelections? = null) {
         viewModelScope.launch {
             val game = backlogTrackrDBRepository.getLibraryGame(gameId)
             val rating = backlogTrackrDBRepository.getGameRating(gameId)
+            val notes = backlogTrackrDBRepository.getGameNotes(gameId).orEmpty()
             val queued = backlogTrackrDBRepository.isQueued(gameId).first()
             _libraryGame.update {
                 game
             }
-            _libraryGameOptions.update {
-                it.copy(
-                    isOwned = _libraryGame.value.isOwned,
-                    selectedPlatforms = _libraryGame.value.platforms,
-                    selectedStores = _libraryGame.value.pcStores,
-                    selectedProgressOption = game.progressOption,
-                    selectedRating = rating,
-                    isQueued = queued,
+            val loaded = LibraryGameSelections(
+                isOwned = game.isOwned,
+                platforms = game.platforms,
+                stores = game.pcStores,
+                progress = game.progressOption,
+                rating = rating,
+                notes = notes,
+                isQueued = queued
+            )
+            _libraryGameOptions.update { current ->
+                val editedDuringSave = submitted != null && current.selections != submitted
+                current.copy(
+                    selections = if (editedDuringSave) current.selections else loaded,
+                    savedSelections = loaded,
                     gameDetailsLoaded = true
                 )
             }
@@ -87,54 +94,66 @@ class LibraryGameDetailViewModel (
         }
     }
 
+    private fun updateSelections(transform: (LibraryGameSelections) -> LibraryGameSelections) {
+        _libraryGameOptions.update { state ->
+            state.copy(selections = transform(state.selections))
+        }
+    }
+
     fun updateOwnershipSelection(owned: Boolean) {
-        _libraryGameOptions.update { current ->
+        updateSelections { current ->
             current.copy(isOwned = owned)
         }
     }
 
     fun updatePlatformSelection(platform: PlatformModel, selected: Boolean) {
-        _libraryGameOptions.update { state ->
+        updateSelections { state ->
             val updatedPlatformSelections = if(selected) {
-                state.selectedPlatforms + platform
+                state.platforms + platform
             } else {
-                state.selectedPlatforms - platform
+                state.platforms - platform
             }
             val pcStores = if (gameAttributeRepository.isPCPlatform(updatedPlatformSelections))
-                state.selectedStores else emptySet()
-            state.copy(selectedPlatforms = updatedPlatformSelections, selectedStores = pcStores)
+                state.stores else emptySet()
+            state.copy(platforms = updatedPlatformSelections, stores = pcStores)
         }
     }
 
     fun isPcSelected(platforms: Set<PlatformModel>) : Boolean = gameAttributeRepository.isPCPlatform(platforms)
 
     fun updatePcStoreSelection(store: PCStoreModel, selected: Boolean) {
-        _libraryGameOptions.update { state ->
+        updateSelections { state ->
             val updatedStoreSelections = if (selected) {
-                state.selectedStores + store
+                state.stores + store
             } else {
-                state.selectedStores - store
+                state.stores - store
             }
-            state.copy(selectedStores = updatedStoreSelections)
+            state.copy(stores = updatedStoreSelections)
         }
     }
 
     fun updateQueueSelection(queued: Boolean) {
-        _libraryGameOptions.update { state ->
+        updateSelections { state ->
             state.copy(isQueued = queued)
         }
     }
 
     fun updateProgressSelection(progress: GameProgressModel) {
-        _libraryGameOptions.update { state ->
-            state.copy(selectedProgressOption = progress)
+        updateSelections { state ->
+            state.copy(progress = progress)
         }
     }
 
 
     fun updateRatingSelection(rating: Int?) {
-        _libraryGameOptions.update { state ->
-            state.copy(selectedRating = rating)
+        updateSelections { state ->
+            state.copy(rating = rating)
+        }
+    }
+
+    fun updateNotes(notes: String) {
+        updateSelections { state ->
+            state.copy(notes = notes)
         }
     }
 
@@ -148,18 +167,19 @@ class LibraryGameDetailViewModel (
         viewModelScope.launch {
             withContext(NonCancellable) {
                 val gameData = _libraryGame.value
-                val newGameSelections = _libraryGameOptions.value
+                val newGameSelections = _libraryGameOptions.value.selections
                 val updated = backlogTrackrDBRepository.editLibraryGame(
                     gameId = gameData.gameId,
                     newOwnershipState = newGameSelections.isOwned,
-                    newProgressState = newGameSelections.selectedProgressOption,
-                    newPlatforms = newGameSelections.selectedPlatforms.toList(),
-                    newStores = newGameSelections.selectedStores.toList(),
-                    newRating = newGameSelections.selectedRating,
-                    isQueued = newGameSelections.isQueued
+                    newProgressState = newGameSelections.progress,
+                    newPlatforms = newGameSelections.platforms.toList(),
+                    newStores = newGameSelections.stores.toList(),
+                    newRating = newGameSelections.rating,
+                    isQueued = newGameSelections.isQueued,
+                    newNotes = newGameSelections.notes
                 )
                 if (updated) {
-                    loadGameDetails()
+                    loadGameDetails(newGameSelections)
                     _editGameEvent.emit("Game Updated")
                 } else {
                     _editGameEvent.emit("Error in database, game not updated")
@@ -177,14 +197,32 @@ data class LibraryGameDetailOptions(
     val availablePlatforms: Set<PlatformModel> = emptySet(),
     val availablePcStores: Set<PCStoreModel> = emptySet(),
     val availableProgressOptions: Set<GameProgressModel> = emptySet(),
+    val selections: LibraryGameSelections = LibraryGameSelections(),
+    val savedSelections: LibraryGameSelections? = null,
+    val gameDetailsLoaded: Boolean = false
+) {
+    val hasUnsavedChanges: Boolean
+        get() {
+            if (savedSelections == null) return false
+            // In-progress games cannot be queued, even if the checkbox was previously selected.
+            val effectiveSelections = if (selections.isQueued && !selections.showQueueOption) {
+                selections.copy(isQueued = false)
+            } else {
+                selections
+            }
+            return effectiveSelections != savedSelections
+        }
+}
+
+data class LibraryGameSelections(
     val isOwned: Boolean = true,
-    val selectedPlatforms: Set<PlatformModel> = emptySet(),
-    val selectedStores: Set<PCStoreModel> = emptySet(),
-    val selectedRating: Int? = null,
-    val isQueued: Boolean = false,
-    val gameDetailsLoaded: Boolean = false,
-    val selectedProgressOption: GameProgressModel = DefaultGameProgress.IN_PROGRESS.toGameProgressModel()
+    val platforms: Set<PlatformModel> = emptySet(),
+    val stores: Set<PCStoreModel> = emptySet(),
+    val progress: GameProgressModel = DefaultGameProgress.IN_PROGRESS.toGameProgressModel(),
+    val rating: Int? = null,
+    val notes: String = "",
+    val isQueued: Boolean = false
 ) {
     val showQueueOption: Boolean
-        get() = selectedProgressOption.progressName != DefaultGameProgress.IN_PROGRESS.progressName
+        get() = progress.progressName != DefaultGameProgress.IN_PROGRESS.progressName
 }

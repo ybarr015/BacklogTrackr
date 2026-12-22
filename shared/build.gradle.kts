@@ -109,6 +109,7 @@ kotlin {
 
                 //navigation
                 implementation(libs.navigation.compose)
+                implementation(libs.navigation.event.compose)
 
                 //ktor
                 implementation(libs.ktor.client.core)

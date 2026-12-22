@@ -38,8 +38,8 @@ class GameSearchDetailViewModel(
     val gameDetailState: StateFlow<BasicDataUiState<GameSearchObject>> = _gameDetailState.asStateFlow()
 
     //this flow contains the user selections made on the screen and sources the options from the database
-    private val _selectionsState = MutableStateFlow(UserSelectionsState())
-    val selectionsState: StateFlow<UserSelectionsState> = _selectionsState.asStateFlow()
+    private val _gameOptions = MutableStateFlow(GameSearchDetailOptions())
+    val gameOptions: StateFlow<GameSearchDetailOptions> = _gameOptions.asStateFlow()
 
     init {
         loadGameDetails()
@@ -88,7 +88,7 @@ class GameSearchDetailViewModel(
     private fun observePlatforms() {
         viewModelScope.launch {
             gameAttributeRepository.allAvailablePlatforms.collect { platforms ->
-                _selectionsState.update { it.copy(availablePlatforms = platforms) }
+                _gameOptions.update { it.copy(availablePlatforms = platforms) }
             }
         }
     }
@@ -96,7 +96,7 @@ class GameSearchDetailViewModel(
     private fun observePcStores() {
         viewModelScope.launch {
             gameAttributeRepository.allAvailablePCStores.collect { stores ->
-                _selectionsState.update { it.copy(availablePcStores = stores) }
+                _gameOptions.update { it.copy(availablePcStores = stores) }
             }
         }
     }
@@ -104,51 +104,51 @@ class GameSearchDetailViewModel(
     private fun observeGameProgressOptions() {
         viewModelScope.launch {
             gameAttributeRepository.allAvailableProgressStates.collect { progressOptions ->
-                _selectionsState.update { state ->
-                    state.copy(
-                        availableProgressOptions = progressOptions,
-                        // If nothing is selected yet, pick the first available option
-                        selectedProgressOption = state.selectedProgressOption
-                    )
-                }
+                _gameOptions.update { it.copy(availableProgressOptions = progressOptions) }
             }
         }
     }
 
+    private fun updateSelections(transform: (GameSearchSelections) -> GameSearchSelections) {
+        _gameOptions.update { state ->
+            state.copy(selections = transform(state.selections))
+        }
+    }
+
     fun updateOwnership(owned: Boolean) {
-        _selectionsState.update { it.copy(isOwned = owned) }
+        updateSelections { it.copy(isOwned = owned) }
     }
 
     fun updatePlatformSelections(platform: PlatformModel, selected: Boolean) {
-        _selectionsState.update { state ->
-            val updatedPlatformSelections:Set<PlatformModel> = if (selected) {
-                state.selectedPlatforms + platform
+        updateSelections { state ->
+            val updatedPlatformSelections = if (selected) {
+                state.platforms + platform
             } else {
-                state.selectedPlatforms - platform
+                state.platforms - platform
             }
             // If PC is not selected, then the pc stores list should be empty
             val pcStores = if (gameAttributeRepository.isPCPlatform(updatedPlatformSelections))
-                state.selectedStores else emptySet()
-            state.copy(selectedPlatforms = updatedPlatformSelections, selectedStores = pcStores)
+                state.stores else emptySet()
+            state.copy(platforms = updatedPlatformSelections, stores = pcStores)
         }
     }
 
     fun isPcPlatform(platformModels: Set<PlatformModel>): Boolean = gameAttributeRepository.isPCPlatform(platformModels)
 
     fun updatePcStoreSelections(store: PCStoreModel, selected: Boolean) {
-        _selectionsState.update { state ->
+        updateSelections { state ->
             val updatedStoreSelections = if (selected) {
-                state.selectedStores + store
+                state.stores + store
             } else {
-                state.selectedStores - store
+                state.stores - store
             }
-            state.copy(selectedStores = updatedStoreSelections)
+            state.copy(stores = updatedStoreSelections)
         }
     }
 
     fun updateProgressSelection(progress: GameProgressModel) {
-        _selectionsState.update { state ->
-            state.copy(selectedProgressOption = progress)
+        updateSelections { state ->
+            state.copy(progress = progress)
         }
     }
 
@@ -156,7 +156,7 @@ class GameSearchDetailViewModel(
         viewModelScope.launch {
             val gameSearchVal = _gameDetailState.value.data ?: return@launch
 
-            val userSelections = _selectionsState.value
+            val userSelections = _gameOptions.value.selections
 
             val currentTime = Clock.System.now()
 
@@ -167,12 +167,12 @@ class GameSearchDetailViewModel(
                 summary = gameSearchVal.summary,
                 coverUrl = gameSearchVal.coverURL,
                 isOwned = userSelections.isOwned,
-                gameProgress = userSelections.selectedProgressOption.progressName,
+                gameProgress = userSelections.progress.progressName,
                 addedAt = currentTime.toEpochMilliseconds()
             )
 
-            val platformsList = userSelections.selectedPlatforms.toList()
-            val storesList = if(gameAttributeRepository.isPCPlatform(userSelections.selectedPlatforms)) userSelections.selectedStores.toList() else emptyList()
+            val platformsList = userSelections.platforms.toList()
+            val storesList = if(gameAttributeRepository.isPCPlatform(userSelections.platforms)) userSelections.stores.toList() else emptyList()
             val added = backlogTrackrDBRepository.addLibraryGame(
                 game = gameEntity,
                 platforms = platformsList.map { it.platformName },
@@ -184,14 +184,18 @@ class GameSearchDetailViewModel(
     }
 }
 
-data class UserSelectionsState(
+data class GameSearchDetailOptions(
     val availablePlatforms: Set<PlatformModel> = emptySet(),
     val availablePcStores: Set<PCStoreModel> = emptySet(),
     val availableProgressOptions: Set<GameProgressModel> = emptySet(),
+    val selections: GameSearchSelections = GameSearchSelections()
+)
+
+data class GameSearchSelections(
     val isOwned: Boolean = true,
-    val selectedPlatforms: Set<PlatformModel> = emptySet(),
-    val selectedStores: Set<PCStoreModel> = emptySet(),
-    val selectedProgressOption: GameProgressModel = DefaultGameProgress.NOT_STARTED.toGameProgressModel()
+    val platforms: Set<PlatformModel> = emptySet(),
+    val stores: Set<PCStoreModel> = emptySet(),
+    val progress: GameProgressModel = DefaultGameProgress.NOT_STARTED.toGameProgressModel()
 )
 
 data class GameAddEvent (

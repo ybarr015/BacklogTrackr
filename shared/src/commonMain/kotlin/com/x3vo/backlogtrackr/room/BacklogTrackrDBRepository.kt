@@ -13,6 +13,7 @@ import com.x3vo.backlogtrackr.room.game_attribute_settings.PCStoreModel
 import com.x3vo.backlogtrackr.room.game_attribute_settings.PlatformModel
 import com.x3vo.backlogtrackr.room.game_attribute_settings.pcstores.PCStoreEntity
 import com.x3vo.backlogtrackr.room.game_attribute_settings.platforms.PlatformEntity
+import com.x3vo.backlogtrackr.room.notes.GameNotesEntity
 import com.x3vo.backlogtrackr.room.ratings.GameRatingEntity
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -29,6 +30,7 @@ class BacklogTrackrDBRepository(
     private val currentlyPlayingDao = database.getCurrentlyPlayingDao()
     private val queueDao = database.getQueueDao()
     private val gameRatingDao = database.getGameRatingDao()
+    private val gameNotesDao = database.getGameNotesDao()
 
     //platform utilities
     val customPlatformsFlow: Flow<Set<PlatformModel>> = platformDao.getPlatformsFlow()
@@ -95,6 +97,21 @@ class BacklogTrackrDBRepository(
         gameRatingDao.deleteGameRating(gameId)
     }
 
+    //Game Notes Functions
+    suspend fun getGameNotes(gameId: Long): String? = gameNotesDao.getGameNotes(gameId)
+
+    suspend fun saveGameNotes(gameId: Long, notes: String) {
+        if (notes.isBlank()) {
+            deleteGameNotes(gameId)
+        } else {
+            gameNotesDao.saveGameNotes(GameNotesEntity(gameId, notes))
+        }
+    }
+
+    suspend fun deleteGameNotes(gameId: Long) {
+        gameNotesDao.deleteGameNotes(gameId)
+    }
+
     //Library Game Functions
 
 
@@ -134,7 +151,8 @@ class BacklogTrackrDBRepository(
         newPlatforms: List<PlatformModel>,
         newStores: List<PCStoreModel>,
         newRating: Int?,
-        isQueued: Boolean
+        isQueued: Boolean,
+        newNotes: String? = null
     ): Boolean = database.withWriteTransaction {
         if (!libraryGameDao.checkIfGameExistsInLibrary(gameId)) return@withWriteTransaction false
 
@@ -145,6 +163,10 @@ class BacklogTrackrDBRepository(
             newPlatforms = newPlatforms.map { GamePlatformCrossRef(gameId, platformName = it.platformName) },
             newStores = newStores.map { GamePcStoreCrossRef(gameId, pcStoreName = it.pcStoreName) }
         )
+
+        if (newNotes != null && newNotes != getGameNotes(gameId).orEmpty()) {
+            saveGameNotes(gameId, newNotes)
+        }
 
         if (newRating != getGameRating(gameId)) {
             if (newRating == null) {

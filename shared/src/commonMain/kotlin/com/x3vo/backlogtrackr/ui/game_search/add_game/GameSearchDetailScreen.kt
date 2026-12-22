@@ -68,7 +68,7 @@ fun GameSearchDetailScreen(
     modifier: Modifier = Modifier
 ) {
     val gameDetailsState by viewModel.gameDetailState.collectAsStateWithLifecycle()
-    val userSelectionsState by viewModel.selectionsState.collectAsStateWithLifecycle()
+    val gameOptions by viewModel.gameOptions.collectAsStateWithLifecycle()
 
     val snackbarHostState = remember { SnackbarHostState() }
 
@@ -86,7 +86,7 @@ fun GameSearchDetailScreen(
 
     GameSearchDetailContent(
         gameDetailsState = gameDetailsState,
-        userSelectionsState = userSelectionsState,
+        gameOptions = gameOptions,
         onOwnershipUpdate = viewModel::updateOwnership,
         onPlatformSelection = viewModel::updatePlatformSelections,
         isPcPlatform = viewModel::isPcPlatform,
@@ -103,7 +103,7 @@ fun GameSearchDetailScreen(
 @Composable
 private fun GameSearchDetailContent(
     gameDetailsState: BasicDataUiState<GameSearchObject>,
-    userSelectionsState: UserSelectionsState,
+    gameOptions: GameSearchDetailOptions,
     onOwnershipUpdate: (Boolean) -> Unit = {},
     onPlatformSelection: (PlatformModel, Boolean) -> Unit = { _, _ -> },
     isPcPlatform: (Set<PlatformModel>) -> Boolean = { _ -> false },
@@ -115,6 +115,7 @@ private fun GameSearchDetailContent(
     modifier: Modifier = Modifier
 ) {
 
+    val selections = gameOptions.selections
     var expanded by rememberSaveable { mutableStateOf(false) }
 
     ScreenWithBackNav(
@@ -188,14 +189,14 @@ private fun GameSearchDetailContent(
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             SegmentedButton(
-                                selected = userSelectionsState.isOwned,
+                                selected = selections.isOwned,
                                 onClick = { onOwnershipUpdate(true) },
                                 shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2)
                             ) {
                                 Text("Own it")
                             }
                             SegmentedButton(
-                                selected = !userSelectionsState.isOwned,
+                                selected = !selections.isOwned,
                                 onClick = { onOwnershipUpdate(false) },
                                 shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2)
                             ) {
@@ -203,8 +204,8 @@ private fun GameSearchDetailContent(
                             }
                         }
 
-                        if(userSelectionsState.isOwned) {
-                            if (userSelectionsState.availablePlatforms.isNotEmpty()) {
+                        if(selections.isOwned) {
+                            if (gameOptions.availablePlatforms.isNotEmpty()) {
                                 Text(
                                     text = "What Platforms do you own it on?",
                                     style = MaterialTheme.typography.bodyLarge
@@ -213,8 +214,8 @@ private fun GameSearchDetailContent(
                                 FlowRow(
                                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
-                                    userSelectionsState.availablePlatforms.forEach { platform ->
-                                        val isSelected = userSelectionsState.selectedPlatforms.contains(platform)
+                                    gameOptions.availablePlatforms.forEach { platform ->
+                                        val isSelected = selections.platforms.contains(platform)
                                         FilterChip(
                                             selected = isSelected,
                                             onClick = { onPlatformSelection(platform, !isSelected) },
@@ -224,7 +225,7 @@ private fun GameSearchDetailContent(
                                 }
                             }
 
-                            if (isPcPlatform(userSelectionsState.selectedPlatforms) && userSelectionsState.availablePcStores.isNotEmpty()) {
+                            if (isPcPlatform(selections.platforms) && gameOptions.availablePcStores.isNotEmpty()) {
                                 Text(
                                     text = "Which PC stores?",
                                     style = MaterialTheme.typography.bodyMedium,
@@ -234,8 +235,8 @@ private fun GameSearchDetailContent(
                                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                                     modifier = Modifier.padding(start = 16.dp)
                                 ) {
-                                    userSelectionsState.availablePcStores.forEach { store ->
-                                        val isSelected = userSelectionsState.selectedStores.contains(store)
+                                    gameOptions.availablePcStores.forEach { store ->
+                                        val isSelected = selections.stores.contains(store)
                                         FilterChip(
                                             selected = isSelected,
                                             onClick = { onPcStoreSelection(store, !isSelected) },
@@ -245,7 +246,7 @@ private fun GameSearchDetailContent(
                                 }
                             }
 
-                            if (userSelectionsState.availableProgressOptions.isNotEmpty()) {
+                            if (gameOptions.availableProgressOptions.isNotEmpty()) {
                                 Text(
                                     text = "How far are you into it?",
                                     style = MaterialTheme.typography.bodyLarge
@@ -256,7 +257,7 @@ private fun GameSearchDetailContent(
                                     onExpandedChange = { expanded = it }
                                 ) {
                                     TextField(
-                                        value = userSelectionsState.selectedProgressOption.progressName,
+                                        value = selections.progress.progressName,
                                         onValueChange = {},
                                         readOnly = true,
                                         enabled = false,
@@ -273,7 +274,7 @@ private fun GameSearchDetailContent(
                                         expanded = expanded,
                                         onDismissRequest = { expanded = false }
                                     ) {
-                                        userSelectionsState.availableProgressOptions.forEach { selectionOption ->
+                                        gameOptions.availableProgressOptions.forEach { selectionOption ->
                                             DropdownMenuItem(
                                                 text = { Text(selectionOption.progressName) },
                                                 onClick = {
@@ -312,12 +313,6 @@ private fun GameSearchDetailScreenPreview() {
                 timeToBeat = "10h"
             )
         ),
-        userSelectionsState = UserSelectionsState(
-            availablePlatforms = emptySet(),
-            availablePcStores = emptySet(),
-            availableProgressOptions = emptySet(),
-            selectedPlatforms = emptySet(),
-            isOwned = true
-        )
+        gameOptions = GameSearchDetailOptions()
     )
 }

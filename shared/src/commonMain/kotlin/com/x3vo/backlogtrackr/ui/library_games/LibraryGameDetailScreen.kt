@@ -28,6 +28,7 @@ import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -44,6 +45,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.compose.NavigationBackHandler
+import androidx.navigationevent.compose.rememberNavigationEventState
 import backlogtrackr.shared.generated.resources.Res
 import backlogtrackr.shared.generated.resources.ic_broken_image
 import backlogtrackr.shared.generated.resources.loading_img
@@ -77,6 +81,31 @@ fun LibraryGameDetailScreen(
     val gameOptions: LibraryGameDetailOptions by viewModel.libraryGameOptions.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
 
+    var showDiscardDialog by rememberSaveable(gameId) { mutableStateOf(false) }
+    val onBack: () -> Unit = {
+        if (gameOptions.hasUnsavedChanges) {
+            showDiscardDialog = true
+        } else {
+            handleBackNav()
+        }
+    }
+
+    NavigationBackHandler(
+        state = rememberNavigationEventState(currentInfo = NavigationEventInfo.None),
+        isBackEnabled = gameOptions.hasUnsavedChanges,
+        onBackCompleted = onBack
+    )
+
+    if (showDiscardDialog) {
+        UnsavedChangesDialog(
+            onConfirm = {
+                showDiscardDialog = false
+                handleBackNav()
+            },
+            onDismiss = { showDiscardDialog = false }
+        )
+    }
+
     LaunchedEffect(Unit) {
         viewModel.editGameEvent.collectLatest { event ->
             snackbarHostState.showSnackbar(
@@ -93,6 +122,7 @@ fun LibraryGameDetailScreen(
         onPcStoreSelection = viewModel::updatePcStoreSelection,
         onProgressSelection = viewModel::updateProgressSelection,
         onRatingSelection = viewModel::updateRatingSelection,
+        onNotesUpdate = viewModel::updateNotes,
         onQueueSelection = viewModel::updateQueueSelection,
         isPcSelected = viewModel::isPcSelected,
         onGameDelete = {
@@ -100,7 +130,7 @@ fun LibraryGameDetailScreen(
             handleBackNav()
         },
         onGameEdit = viewModel::updateGameDetails,
-        handleBackNav = handleBackNav,
+        handleBackNav = onBack,
         snackbarHostState = snackbarHostState,
         modifier = modifier
     )
@@ -116,6 +146,7 @@ private fun LibraryGameDetailScreenContent(
     onPlatformSelection: (PlatformModel, Boolean) -> Unit = { _, _ -> },
     onPcStoreSelection: (PCStoreModel, Boolean) -> Unit = { _, _ -> },
     onRatingSelection: (Int?) -> Unit = {},
+    onNotesUpdate: (String) -> Unit = {},
     onQueueSelection: (Boolean) -> Unit = {},
     onProgressSelection: (GameProgressModel) -> Unit = {},
     isPcSelected: (Set<PlatformModel>) -> Boolean = { _ -> false},
@@ -125,7 +156,20 @@ private fun LibraryGameDetailScreenContent(
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     modifier: Modifier = Modifier
 ) {
+    val selections = libraryGameOptions.selections
     var expanded by rememberSaveable { mutableStateOf(false) }
+
+    var showClearNotesDialog by rememberSaveable { mutableStateOf(false) }
+
+    if (showClearNotesDialog) {
+        ClearNotesDialog(
+            onConfirm = {
+                onNotesUpdate("")
+                showClearNotesDialog = false
+            },
+            onDismiss = { showClearNotesDialog = false }
+        )
+    }
 
     ScreenWithBackNav(
         title = libraryGame.name,
@@ -211,14 +255,14 @@ private fun LibraryGameDetailScreenContent(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         SegmentedButton(
-                            selected = libraryGameOptions.isOwned,
+                            selected = selections.isOwned,
                             onClick = { onOwnershipUpdate(true) },
                             shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2)
                         ) {
                             Text("Own it")
                         }
                         SegmentedButton(
-                            selected = !libraryGameOptions.isOwned,
+                            selected = !selections.isOwned,
                             onClick = { onOwnershipUpdate(false) },
                             shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2)
                         ) {
@@ -228,7 +272,7 @@ private fun LibraryGameDetailScreenContent(
                 }
             }
 
-            if (libraryGameOptions.isOwned) {
+            if (selections.isOwned) {
                 if (libraryGameOptions.availablePlatforms.isNotEmpty()) {
                     item {
                         Text(
@@ -240,7 +284,7 @@ private fun LibraryGameDetailScreenContent(
                         ) {
                             libraryGameOptions.availablePlatforms.forEach { platform ->
                                 val isSelected =
-                                    libraryGameOptions.selectedPlatforms.contains(platform)
+                                    selections.platforms.contains(platform)
                                 FilterChip(
                                     selected = isSelected,
                                     onClick = { onPlatformSelection(platform, !isSelected) },
@@ -251,7 +295,7 @@ private fun LibraryGameDetailScreenContent(
                     }
                 }
 
-                if (libraryGameOptions.availablePcStores.isNotEmpty() && isPcSelected(libraryGameOptions.selectedPlatforms)) {
+                if (libraryGameOptions.availablePcStores.isNotEmpty() && isPcSelected(selections.platforms)) {
                     item {
                         Text(
                             text = "PC stores owned on:",
@@ -261,7 +305,7 @@ private fun LibraryGameDetailScreenContent(
                             horizontalArrangement = Arrangement.spacedBy(AppDimensions.paddingSmall),
                         ) {
                             libraryGameOptions.availablePcStores.forEach { store ->
-                                val isSelected = libraryGameOptions.selectedStores.contains(store)
+                                val isSelected = selections.stores.contains(store)
                                 FilterChip(
                                     selected = isSelected,
                                     onClick = { onPcStoreSelection(store, !isSelected) },
@@ -283,7 +327,7 @@ private fun LibraryGameDetailScreenContent(
                         onExpandedChange = { expanded = it }
                     ) {
                         TextField(
-                            value = libraryGameOptions.selectedProgressOption.progressName,
+                            value = selections.progress.progressName,
                             onValueChange = {},
                             readOnly = true,
                             enabled = false,
@@ -319,27 +363,46 @@ private fun LibraryGameDetailScreenContent(
 
             item {
                 GameRatingStars(
-                    rating = libraryGameOptions.selectedRating,
+                    rating = selections.rating,
                     onRatingSelected = onRatingSelection
                 )
             }
 
-            if (libraryGameOptions.showQueueOption) {
+            if (selections.showQueueOption) {
                 item {
                     Row(
                         modifier = Modifier.fillMaxWidth().toggleable(
-                            value = libraryGameOptions.isQueued,
+                            value = selections.isQueued,
                             role = Role.Checkbox,
                             onValueChange = onQueueSelection
                         ).padding(vertical = AppDimensions.paddingSmall),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Checkbox(checked = libraryGameOptions.isQueued, onCheckedChange = null)
+                        Checkbox(checked = selections.isQueued, onCheckedChange = null)
                         Text(
                             text = "Include in Up Next queue",
                             style = MaterialTheme.typography.bodyLarge,
                             modifier = Modifier.padding(start = AppDimensions.paddingSmall)
                         )
+                    }
+                }
+            }
+
+            item(key = "notes") {
+                Column(horizontalAlignment = Alignment.End) {
+                    TextField(
+                        value = selections.notes,
+                        onValueChange = onNotesUpdate,
+                        label = { Text("Notes") },
+                        placeholder = { Text("Write notes or a review") },
+                        minLines = 3,
+                        maxLines = 8,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    if (selections.notes.isNotEmpty()) {
+                        TextButton(onClick = { showClearNotesDialog = true }) {
+                            Text("Clear Notes")
+                        }
                     }
                 }
             }
@@ -385,15 +448,12 @@ fun LibraryGameDetailScreenPreview() {
             addedAt = 1789186669L
         ),
         libraryGameOptions = LibraryGameDetailOptions(
-            availablePlatforms = emptySet(),
-            availablePcStores = emptySet(),
-            availableProgressOptions = emptySet(),
-            isQueued = true,
-            gameDetailsLoaded = true,
-            selectedProgressOption = GameProgressModel("Started"),
-            isOwned = true,
-            selectedPlatforms = emptySet(),
-            selectedStores = emptySet()
+            selections = LibraryGameSelections(
+                progress = GameProgressModel("Started"),
+                notes = "Finished the main story. Come back for the side quests.",
+                isQueued = true
+            ),
+            gameDetailsLoaded = true
         )
     )
 }
