@@ -8,6 +8,7 @@ import com.x3vo.backlogtrackr.network.auth.BackLogAuthAPIService
 import com.x3vo.backlogtrackr.room.BacklogTrackrDBRepository
 import com.x3vo.backlogtrackr.room.BacklogTrackrDatabase
 import com.x3vo.backlogtrackr.room.game_attribute_settings.GameAttributeRepository
+import com.x3vo.backlogtrackr.room.game_history.GameHistoryRepository
 import com.x3vo.backlogtrackr.ui.BacklogApi
 import com.x3vo.backlogtrackr.ui.game_search.add_game.GameSearchDetailViewModel
 import com.x3vo.backlogtrackr.ui.game_search.search_games.GameSearchViewModel
@@ -132,7 +133,8 @@ val appModule = module{
             .build()
     }
 
-    single { BacklogTrackrDBRepository(database = get()) }
+    single { BacklogTrackrDBRepository(database = get(), gameHistoryRepository = get()) }
+    single { GameHistoryRepository(database = get()) }
 
     //game attribute repository
     single<GameAttributeRepository> {

@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
@@ -52,12 +53,15 @@ import backlogtrackr.shared.generated.resources.Res
 import backlogtrackr.shared.generated.resources.ic_broken_image
 import backlogtrackr.shared.generated.resources.loading_img
 import coil3.compose.AsyncImage
+import com.x3vo.backlogtrackr.domain.model.GameHistoryModel
 import com.x3vo.backlogtrackr.domain.model.LibraryGameDetailModel
+import com.x3vo.backlogtrackr.domain.model.LibraryGameSelections
 import com.x3vo.backlogtrackr.room.game_attribute_settings.GameProgressModel
 import com.x3vo.backlogtrackr.room.game_attribute_settings.PCStoreModel
 import com.x3vo.backlogtrackr.room.game_attribute_settings.PlatformModel
 import com.x3vo.backlogtrackr.ui.common.components.GameRatingStars
 import com.x3vo.backlogtrackr.ui.common.screen.ScreenWithBackNav
+import com.x3vo.backlogtrackr.ui.library_games.game_history.GameHistorySection
 import com.x3vo.backlogtrackr.utils.AppDimensions
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.datetime.TimeZone
@@ -79,6 +83,7 @@ fun LibraryGameDetailScreen(
 ) {
     val libraryGame: LibraryGameDetailModel by viewModel.libraryGame.collectAsStateWithLifecycle()
     val gameOptions: LibraryGameDetailOptions by viewModel.libraryGameOptions.collectAsStateWithLifecycle()
+    val gameHistory by viewModel.gameHistory.collectAsStateWithLifecycle(initialValue = emptyList())
     val snackbarHostState = remember { SnackbarHostState() }
 
     var showDiscardDialog by rememberSaveable(gameId) { mutableStateOf(false) }
@@ -117,6 +122,7 @@ fun LibraryGameDetailScreen(
     LibraryGameDetailScreenContent(
         libraryGame = libraryGame,
         libraryGameOptions = gameOptions,
+        gameHistory = gameHistory,
         onOwnershipUpdate = viewModel::updateOwnershipSelection,
         onPlatformSelection = viewModel::updatePlatformSelection,
         onPcStoreSelection = viewModel::updatePcStoreSelection,
@@ -142,6 +148,7 @@ fun LibraryGameDetailScreen(
 private fun LibraryGameDetailScreenContent(
     libraryGame: LibraryGameDetailModel = LibraryGameDetailModel(),
     libraryGameOptions: LibraryGameDetailOptions = LibraryGameDetailOptions(),
+    gameHistory: List<GameHistoryModel> = emptyList(),
     onOwnershipUpdate: (Boolean) -> Unit = {},
     onPlatformSelection: (PlatformModel, Boolean) -> Unit = { _, _ -> },
     onPcStoreSelection: (PCStoreModel, Boolean) -> Unit = { _, _ -> },
@@ -157,6 +164,14 @@ private fun LibraryGameDetailScreenContent(
     modifier: Modifier = Modifier
 ) {
     val selections = libraryGameOptions.selections
+    val historyListState = rememberLazyListState()
+
+    LaunchedEffect(gameHistory.firstOrNull()?.historyId) {
+        if (gameHistory.isNotEmpty()) {
+            historyListState.scrollToItem(0)
+        }
+    }
+
     var expanded by rememberSaveable { mutableStateOf(false) }
 
     var showClearNotesDialog by rememberSaveable { mutableStateOf(false) }
@@ -407,6 +422,10 @@ private fun LibraryGameDetailScreenContent(
                 }
             }
 
+            item(key = "history") {
+                GameHistorySection(gameHistory, historyListState)
+            }
+
             item {
                 Row(
                     horizontalArrangement = Arrangement.Center,
@@ -414,7 +433,10 @@ private fun LibraryGameDetailScreenContent(
                     modifier = Modifier.fillMaxWidth()
                 ) {
 
-                    Button(onClick = onGameEdit) {
+                    Button(onClick = {
+                        historyListState.requestScrollToItem(0)
+                        onGameEdit()
+                    }) {
                         Text("Save Changes")
                     }
                     Spacer(

@@ -16,4 +16,5 @@ object AppDimensions {
 
     val gameDetailCoverWidth = 150.dp
     val gameDetailCoverHeight = 200.dp
+    val gameHistoryMaxHeight = 200.dp
 }

@@ -3,20 +3,19 @@ package com.x3vo.backlogtrackr.ui.library_games
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.x3vo.backlogtrackr.domain.model.LibraryGameDetailModel
+import com.x3vo.backlogtrackr.domain.model.LibraryGameSelections
 import com.x3vo.backlogtrackr.room.BacklogTrackrDBRepository
-import com.x3vo.backlogtrackr.room.game_attribute_settings.DefaultGameProgress
 import com.x3vo.backlogtrackr.room.game_attribute_settings.GameAttributeRepository
 import com.x3vo.backlogtrackr.room.game_attribute_settings.GameProgressModel
 import com.x3vo.backlogtrackr.room.game_attribute_settings.PCStoreModel
 import com.x3vo.backlogtrackr.room.game_attribute_settings.PlatformModel
-import com.x3vo.backlogtrackr.room.game_attribute_settings.toGameProgressModel
+import com.x3vo.backlogtrackr.room.game_history.GameHistoryRepository
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -24,9 +23,12 @@ import kotlinx.coroutines.withContext
 class LibraryGameDetailViewModel (
     private val gameId: Long,
     private val gameAttributeRepository: GameAttributeRepository,
-    private val backlogTrackrDBRepository: BacklogTrackrDBRepository
+    private val backlogTrackrDBRepository: BacklogTrackrDBRepository,
+    gameHistoryRepository: GameHistoryRepository
 ): ViewModel()
 {
+    val gameHistory = gameHistoryRepository.getGameHistory(gameId)
+
     private val _libraryGame = MutableStateFlow(LibraryGameDetailModel())
     val libraryGame: StateFlow<LibraryGameDetailModel> = _libraryGame.asStateFlow()
 
@@ -46,21 +48,8 @@ class LibraryGameDetailViewModel (
     private fun loadGameDetails(submitted: LibraryGameSelections? = null) {
         viewModelScope.launch {
             val game = backlogTrackrDBRepository.getLibraryGame(gameId)
-            val rating = backlogTrackrDBRepository.getGameRating(gameId)
-            val notes = backlogTrackrDBRepository.getGameNotes(gameId).orEmpty()
-            val queued = backlogTrackrDBRepository.isQueued(gameId).first()
-            _libraryGame.update {
-                game
-            }
-            val loaded = LibraryGameSelections(
-                isOwned = game.isOwned,
-                platforms = game.platforms,
-                stores = game.pcStores,
-                progress = game.progressOption,
-                rating = rating,
-                notes = notes,
-                isQueued = queued
-            )
+            val loaded = backlogTrackrDBRepository.getLibraryGameSelections(game)
+            _libraryGame.update { game }
             _libraryGameOptions.update { current ->
                 val editedDuringSave = submitted != null && current.selections != submitted
                 current.copy(
@@ -170,13 +159,7 @@ class LibraryGameDetailViewModel (
                 val newGameSelections = _libraryGameOptions.value.selections
                 val updated = backlogTrackrDBRepository.editLibraryGame(
                     gameId = gameData.gameId,
-                    newOwnershipState = newGameSelections.isOwned,
-                    newProgressState = newGameSelections.progress,
-                    newPlatforms = newGameSelections.platforms.toList(),
-                    newStores = newGameSelections.stores.toList(),
-                    newRating = newGameSelections.rating,
-                    isQueued = newGameSelections.isQueued,
-                    newNotes = newGameSelections.notes
+                    selections = newGameSelections
                 )
                 if (updated) {
                     loadGameDetails(newGameSelections)
@@ -212,17 +195,4 @@ data class LibraryGameDetailOptions(
             }
             return effectiveSelections != savedSelections
         }
-}
-
-data class LibraryGameSelections(
-    val isOwned: Boolean = true,
-    val platforms: Set<PlatformModel> = emptySet(),
-    val stores: Set<PCStoreModel> = emptySet(),
-    val progress: GameProgressModel = DefaultGameProgress.IN_PROGRESS.toGameProgressModel(),
-    val rating: Int? = null,
-    val notes: String = "",
-    val isQueued: Boolean = false
-) {
-    val showQueueOption: Boolean
-        get() = progress.progressName != DefaultGameProgress.IN_PROGRESS.progressName
 }
