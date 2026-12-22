@@ -2,17 +2,21 @@ package com.x3vo.backlogtrackr.room
 
 import androidx.room3.withWriteTransaction
 import com.x3vo.backlogtrackr.domain.model.LibraryGameDetailModel
+import com.x3vo.backlogtrackr.domain.model.LibraryGameSelections
 import com.x3vo.backlogtrackr.domain.model.RatedGameModel
 import com.x3vo.backlogtrackr.room.LibraryGame.GamePcStoreCrossRef
 import com.x3vo.backlogtrackr.room.LibraryGame.GamePlatformCrossRef
 import com.x3vo.backlogtrackr.room.LibraryGame.LibraryGameEntity
 import com.x3vo.backlogtrackr.room.LibraryGame.toModel
 import com.x3vo.backlogtrackr.room.game_attribute_settings.DefaultGameProgress
-import com.x3vo.backlogtrackr.room.game_attribute_settings.GameProgressModel
 import com.x3vo.backlogtrackr.room.game_attribute_settings.PCStoreModel
 import com.x3vo.backlogtrackr.room.game_attribute_settings.PlatformModel
 import com.x3vo.backlogtrackr.room.game_attribute_settings.pcstores.PCStoreEntity
 import com.x3vo.backlogtrackr.room.game_attribute_settings.platforms.PlatformEntity
+import com.x3vo.backlogtrackr.room.game_history.GameHistoryChange
+import com.x3vo.backlogtrackr.room.game_history.GameHistoryChangeType
+import com.x3vo.backlogtrackr.room.game_history.GameHistoryRepository
+import com.x3vo.backlogtrackr.room.game_history.getGameHistoryChanges
 import com.x3vo.backlogtrackr.room.notes.GameNotesEntity
 import com.x3vo.backlogtrackr.room.ratings.GameRatingEntity
 import kotlinx.coroutines.flow.Flow
@@ -20,7 +24,8 @@ import kotlinx.coroutines.flow.map
 import kotlin.time.Clock
 
 class BacklogTrackrDBRepository(
-    private val database: BacklogTrackrDatabase
+    private val database: BacklogTrackrDatabase,
+    private val gameHistoryRepository: GameHistoryRepository
 ) {
 
     //Dao Definitions
@@ -141,52 +146,65 @@ class BacklogTrackrDBRepository(
         if (game.gameProgress == inProgress) {
             currentlyPlayingDao.addGame(game.gameId)
         }
+        gameHistoryRepository.saveGameHistory(
+            gameId = game.gameId,
+            changes = listOf(GameHistoryChange(GameHistoryChangeType.GAME_ADDED))
+        )
         true
     }
 
+    suspend fun getLibraryGameSelections(game: LibraryGameDetailModel) = LibraryGameSelections(
+        isOwned = game.isOwned,
+        platforms = game.platforms,
+        stores = game.pcStores,
+        progress = game.progressOption,
+        rating = getGameRating(game.gameId),
+        notes = getGameNotes(game.gameId).orEmpty(),
+        isQueued = queueDao.getPositionForGame(game.gameId) != null
+    )
+
     suspend fun editLibraryGame(
         gameId: Long,
-        newOwnershipState: Boolean,
-        newProgressState: GameProgressModel,
-        newPlatforms: List<PlatformModel>,
-        newStores: List<PCStoreModel>,
-        newRating: Int?,
-        isQueued: Boolean,
-        newNotes: String? = null
+        selections: LibraryGameSelections
     ): Boolean = database.withWriteTransaction {
         if (!libraryGameDao.checkIfGameExistsInLibrary(gameId)) return@withWriteTransaction false
 
+        val saved = getLibraryGameSelections(getLibraryGame(gameId))
+        val changes = getGameHistoryChanges(saved, selections)
+        if (changes.isEmpty()) return@withWriteTransaction true
+
         libraryGameDao.editLibraryGame(
             gameId = gameId,
-            newOwnershipState = newOwnershipState,
-            newProgressState = newProgressState.progressName,
-            newPlatforms = newPlatforms.map { GamePlatformCrossRef(gameId, platformName = it.platformName) },
-            newStores = newStores.map { GamePcStoreCrossRef(gameId, pcStoreName = it.pcStoreName) }
+            newOwnershipState = selections.isOwned,
+            newProgressState = selections.progress.progressName,
+            newPlatforms = selections.platforms.map { GamePlatformCrossRef(gameId, it.platformName) },
+            newStores = selections.stores.map { GamePcStoreCrossRef(gameId, it.pcStoreName) }
         )
 
-        if (newNotes != null && newNotes != getGameNotes(gameId).orEmpty()) {
-            saveGameNotes(gameId, newNotes)
+        if (selections.notes != saved.notes) {
+            saveGameNotes(gameId, selections.notes)
         }
 
-        if (newRating != getGameRating(gameId)) {
-            if (newRating == null) {
+        if (selections.rating != saved.rating) {
+            if (selections.rating == null) {
                 deleteGameRating(gameId)
             } else {
-                saveGameRating(gameId, newRating)
+                saveGameRating(gameId, selections.rating)
             }
         }
 
-        if (newProgressState.progressName == inProgress) {
+        if (selections.progress.progressName == inProgress) {
             queueDao.removeGame(gameId)
             currentlyPlayingDao.addGame(gameId)
         } else {
             currentlyPlayingDao.removeGame(gameId)
-            if (isQueued) {
+            if (selections.isQueued) {
                 queueDao.addGame(gameId)
             } else {
                 queueDao.removeGame(gameId)
             }
         }
+        gameHistoryRepository.saveGameHistory(gameId, changes)
         true
     }
 

@@ -133,7 +133,7 @@ val appModule = module{
             .build()
     }
 
-    single { BacklogTrackrDBRepository(database = get()) }
+    single { BacklogTrackrDBRepository(database = get(), gameHistoryRepository = get()) }
     single { GameHistoryRepository(database = get()) }
 
     //game attribute repository
