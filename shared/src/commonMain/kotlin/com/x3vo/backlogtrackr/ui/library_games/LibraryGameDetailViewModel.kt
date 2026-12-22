@@ -3,13 +3,12 @@ package com.x3vo.backlogtrackr.ui.library_games
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.x3vo.backlogtrackr.domain.model.LibraryGameDetailModel
+import com.x3vo.backlogtrackr.domain.model.LibraryGameSelections
 import com.x3vo.backlogtrackr.room.BacklogTrackrDBRepository
-import com.x3vo.backlogtrackr.room.game_attribute_settings.DefaultGameProgress
 import com.x3vo.backlogtrackr.room.game_attribute_settings.GameAttributeRepository
 import com.x3vo.backlogtrackr.room.game_attribute_settings.GameProgressModel
 import com.x3vo.backlogtrackr.room.game_attribute_settings.PCStoreModel
 import com.x3vo.backlogtrackr.room.game_attribute_settings.PlatformModel
-import com.x3vo.backlogtrackr.room.game_attribute_settings.toGameProgressModel
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -212,17 +211,4 @@ data class LibraryGameDetailOptions(
             }
             return effectiveSelections != savedSelections
         }
-}
-
-data class LibraryGameSelections(
-    val isOwned: Boolean = true,
-    val platforms: Set<PlatformModel> = emptySet(),
-    val stores: Set<PCStoreModel> = emptySet(),
-    val progress: GameProgressModel = DefaultGameProgress.IN_PROGRESS.toGameProgressModel(),
-    val rating: Int? = null,
-    val notes: String = "",
-    val isQueued: Boolean = false
-) {
-    val showQueueOption: Boolean
-        get() = progress.progressName != DefaultGameProgress.IN_PROGRESS.progressName
 }
