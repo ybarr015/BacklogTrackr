@@ -234,10 +234,23 @@ class BacklogTrackrDBRepository(
     suspend fun addToQueue(gameId: Long, position: Int? = null) = database.withWriteTransaction {
         val progress = libraryGameDao.getProgress(gameId) ?: return@withWriteTransaction false
         if (progress == inProgress || currentlyPlayingDao.getPositionForGame(gameId) != null) return@withWriteTransaction false
-        queueDao.addGame(gameId, position)
+        if (!queueDao.addGame(gameId, position)) return@withWriteTransaction false
+
+        gameHistoryRepository.saveGameHistory(
+            gameId = gameId,
+            changes = listOf(GameHistoryChange(GameHistoryChangeType.QUEUE_ADDED))
+        )
+        true
     }
 
-    suspend fun removeFromQueue(gameId: Long): Int? = queueDao.removeGame(gameId)
+    suspend fun removeFromQueue(gameId: Long): Int? = database.withWriteTransaction {
+        val removedPosition = queueDao.removeGame(gameId) ?: return@withWriteTransaction null
+        gameHistoryRepository.saveGameHistory(
+            gameId = gameId,
+            changes = listOf(GameHistoryChange(GameHistoryChangeType.QUEUE_REMOVED))
+        )
+        removedPosition
+    }
 
     suspend fun moveQueueGame(gameId: Long, oldPosition: Int, newPosition: Int) =
         queueDao.moveGame(gameId, oldPosition, newPosition)
@@ -250,8 +263,7 @@ class BacklogTrackrDBRepository(
 
     suspend fun addRandomQueueGame(): String? = database.withWriteTransaction {
         val game = queueDao.getRandomGame(inProgress) ?: return@withWriteTransaction null
-        queueDao.addGame(game.gameId)
-        game.name
+        if (addToQueue(game.gameId)) game.name else null
     }
 
     //shuffle queue
@@ -270,20 +282,36 @@ class BacklogTrackrDBRepository(
 
     suspend fun moveFromQueueToCurrentlyPlaying(gameId: Long, position: Int): Boolean =
         database.withWriteTransaction {
+            val previousProgress = libraryGameDao.getProgress(gameId) ?: return@withWriteTransaction false
+            if (currentlyPlayingDao.getPositionForGame(gameId) != null) return@withWriteTransaction false
             queueDao.removeGame(gameId) ?: return@withWriteTransaction false
 
             currentlyPlayingDao.addGame(gameId, position)
             libraryGameDao.editProgressState(inProgress, gameId)
+            gameHistoryRepository.saveQueueTransfer(
+                gameId = gameId,
+                previousProgress = previousProgress,
+                newProgress = inProgress,
+                queueChange = GameHistoryChangeType.QUEUE_REMOVED
+            )
             true
         }
 
     suspend fun moveFromCurrentlyPlayingToQueue(gameId: Long, position: Int): Boolean =
         database.withWriteTransaction {
+            val previousProgress = libraryGameDao.getProgress(gameId) ?: return@withWriteTransaction false
+            if (queueDao.getPositionForGame(gameId) != null) return@withWriteTransaction false
             currentlyPlayingDao.removeGame(gameId) ?: return@withWriteTransaction false
 
             queueDao.addGame(gameId, position)
             val paused = DefaultGameProgress.PAUSED.progressName
             libraryGameDao.editProgressState(paused, gameId)
+            gameHistoryRepository.saveQueueTransfer(
+                gameId = gameId,
+                previousProgress = previousProgress,
+                newProgress = paused,
+                queueChange = GameHistoryChangeType.QUEUE_ADDED
+            )
             true
         }
 }

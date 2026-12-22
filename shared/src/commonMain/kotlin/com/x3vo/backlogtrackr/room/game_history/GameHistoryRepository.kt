@@ -20,6 +20,27 @@ class GameHistoryRepository(
 ) {
     private val gameHistoryDao = database.getGameHistoryDao()
 
+    suspend fun saveQueueTransfer(
+        gameId: Long,
+        previousProgress: String,
+        newProgress: String,
+        queueChange: GameHistoryChangeType
+    ) {
+        val changes = buildList {
+            if (previousProgress != newProgress) {
+                add(
+                    GameHistoryChange(
+                        changeType = GameHistoryChangeType.PROGRESS_CHANGED,
+                        previousValue = previousProgress,
+                        newValue = newProgress
+                    )
+                )
+            }
+            add(GameHistoryChange(queueChange))
+        }
+        saveGameHistory(gameId, changes)
+    }
+
     suspend fun saveGameHistory(gameId: Long, changes: List<GameHistoryChange>) {
         if (changes.isEmpty()) return
 
