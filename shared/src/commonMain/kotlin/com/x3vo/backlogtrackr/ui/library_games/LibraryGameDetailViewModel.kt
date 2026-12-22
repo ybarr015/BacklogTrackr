@@ -47,6 +47,7 @@ class LibraryGameDetailViewModel (
         viewModelScope.launch {
             val game = backlogTrackrDBRepository.getLibraryGame(gameId)
             val rating = backlogTrackrDBRepository.getGameRating(gameId)
+            val notes = backlogTrackrDBRepository.getGameNotes(gameId).orEmpty()
             val queued = backlogTrackrDBRepository.isQueued(gameId).first()
             _libraryGame.update {
                 game
@@ -58,6 +59,7 @@ class LibraryGameDetailViewModel (
                     selectedStores = _libraryGame.value.pcStores,
                     selectedProgressOption = game.progressOption,
                     selectedRating = rating,
+                    notes = notes,
                     isQueued = queued,
                     gameDetailsLoaded = true
                 )
@@ -138,6 +140,12 @@ class LibraryGameDetailViewModel (
         }
     }
 
+    fun updateNotes(notes: String) {
+        _libraryGameOptions.update { state ->
+            state.copy(notes = notes)
+        }
+    }
+
     fun deleteGame(gameId: Long) {
         viewModelScope.launch {
             backlogTrackrDBRepository.deleteLibraryGame(gameId)
@@ -156,7 +164,8 @@ class LibraryGameDetailViewModel (
                     newPlatforms = newGameSelections.selectedPlatforms.toList(),
                     newStores = newGameSelections.selectedStores.toList(),
                     newRating = newGameSelections.selectedRating,
-                    isQueued = newGameSelections.isQueued
+                    isQueued = newGameSelections.isQueued,
+                    newNotes = newGameSelections.notes
                 )
                 if (updated) {
                     loadGameDetails()
@@ -181,6 +190,7 @@ data class LibraryGameDetailOptions(
     val selectedPlatforms: Set<PlatformModel> = emptySet(),
     val selectedStores: Set<PCStoreModel> = emptySet(),
     val selectedRating: Int? = null,
+    val notes: String = "",
     val isQueued: Boolean = false,
     val gameDetailsLoaded: Boolean = false,
     val selectedProgressOption: GameProgressModel = DefaultGameProgress.IN_PROGRESS.toGameProgressModel()

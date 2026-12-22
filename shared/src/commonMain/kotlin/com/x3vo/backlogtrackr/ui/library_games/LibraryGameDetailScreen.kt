@@ -28,6 +28,7 @@ import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -93,6 +94,7 @@ fun LibraryGameDetailScreen(
         onPcStoreSelection = viewModel::updatePcStoreSelection,
         onProgressSelection = viewModel::updateProgressSelection,
         onRatingSelection = viewModel::updateRatingSelection,
+        onNotesUpdate = viewModel::updateNotes,
         onQueueSelection = viewModel::updateQueueSelection,
         isPcSelected = viewModel::isPcSelected,
         onGameDelete = {
@@ -116,6 +118,7 @@ private fun LibraryGameDetailScreenContent(
     onPlatformSelection: (PlatformModel, Boolean) -> Unit = { _, _ -> },
     onPcStoreSelection: (PCStoreModel, Boolean) -> Unit = { _, _ -> },
     onRatingSelection: (Int?) -> Unit = {},
+    onNotesUpdate: (String) -> Unit = {},
     onQueueSelection: (Boolean) -> Unit = {},
     onProgressSelection: (GameProgressModel) -> Unit = {},
     isPcSelected: (Set<PlatformModel>) -> Boolean = { _ -> false},
@@ -126,6 +129,18 @@ private fun LibraryGameDetailScreenContent(
     modifier: Modifier = Modifier
 ) {
     var expanded by rememberSaveable { mutableStateOf(false) }
+
+    var showClearNotesDialog by rememberSaveable { mutableStateOf(false) }
+
+    if (showClearNotesDialog) {
+        ClearNotesDialog(
+            onConfirm = {
+                onNotesUpdate("")
+                showClearNotesDialog = false
+            },
+            onDismiss = { showClearNotesDialog = false }
+        )
+    }
 
     ScreenWithBackNav(
         title = libraryGame.name,
@@ -344,6 +359,25 @@ private fun LibraryGameDetailScreenContent(
                 }
             }
 
+            item(key = "notes") {
+                Column(horizontalAlignment = Alignment.End) {
+                    TextField(
+                        value = libraryGameOptions.notes,
+                        onValueChange = onNotesUpdate,
+                        label = { Text("Notes") },
+                        placeholder = { Text("Write notes or a review") },
+                        minLines = 3,
+                        maxLines = 8,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    if (libraryGameOptions.notes.isNotEmpty()) {
+                        TextButton(onClick = { showClearNotesDialog = true }) {
+                            Text("Clear Notes")
+                        }
+                    }
+                }
+            }
+
             item {
                 Row(
                     horizontalArrangement = Arrangement.Center,
@@ -388,6 +422,7 @@ fun LibraryGameDetailScreenPreview() {
             availablePlatforms = emptySet(),
             availablePcStores = emptySet(),
             availableProgressOptions = emptySet(),
+            notes = "Finished the main story. Come back for the side quests.",
             isQueued = true,
             gameDetailsLoaded = true,
             selectedProgressOption = GameProgressModel("Started"),
