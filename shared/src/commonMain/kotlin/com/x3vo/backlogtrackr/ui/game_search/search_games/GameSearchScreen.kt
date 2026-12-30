@@ -3,38 +3,31 @@ package com.x3vo.backlogtrackr.ui.game_search.search_games
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.SearchBar
+import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
-import androidx.compose.ui.input.nestedscroll.NestedScrollSource
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.tooling.preview.PreviewScreenSizes
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import backlogtrackr.shared.generated.resources.Res
 import backlogtrackr.shared.generated.resources.cancel_24px
-import backlogtrackr.shared.generated.resources.search_24px
 import com.x3vo.backlogtrackr.ui.common.components.BasicListUIState
 import com.x3vo.backlogtrackr.ui.common.components.GameSearchCard
 import com.x3vo.backlogtrackr.ui.common.screen.ScreenWithBackNav
@@ -51,42 +44,32 @@ fun GameSearchScreen(
     modifier: Modifier = Modifier
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val searchTextFieldText by viewModel.searchKeyword.collectAsStateWithLifecycle()
     GameSearchScreenContent(
-        searchTextFieldText = searchTextFieldText,
-        onSearchTextUpdate = { viewModel.updateSearchKeyword(it) },
-        handleSearchButtonRequest = { viewModel.handleSearchButtonRequest() },
-        handleCancelTextInput = { viewModel.updateSearchKeyword("") },
         uiState = uiState,
+        handleSearchRequest = viewModel::handleSearchRequest,
+        onClearSearch = viewModel::clearSearch,
         handleGameSelection = handleGameSelection,
         modifier = modifier
     )
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun GameSearchScreenContent(
-    searchTextFieldText: String = "",
-    onSearchTextUpdate: (String) -> Unit = {},
-    handleSearchButtonRequest: () -> Unit = {},
-    handleCancelTextInput: () -> Unit = {},
-    uiState: BasicListUIState<GameSearchObject>,
-    handleGameSelection: (String)-> Unit = {},
+    uiState: GameSearchUiState,
+    handleSearchRequest: (String) -> Unit = {},
+    handleGameSelection: (String) -> Unit = {},
+    onClearSearch: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
-
     val focusManager = LocalFocusManager.current
-
     val listState = rememberLazyListState()
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    var query by rememberSaveable { mutableStateOf(uiState.submittedQuery) }
+    val results = uiState.results
 
-    val nestedScrollConnection = remember {
-        object : NestedScrollConnection {
-            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-                if(source == NestedScrollSource.UserInput) {
-                    focusManager.clearFocus()
-                }
-                return Offset.Zero
-            }
-        }
+    LaunchedEffect(results.isLoading) {
+        if (results.isLoading) listState.requestScrollToItem(0)
     }
 
     LaunchedEffect(listState.isScrollInProgress) {
@@ -103,31 +86,30 @@ private fun GameSearchScreenContent(
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
 
-            Column(
-                verticalArrangement = Arrangement.spacedBy(AppDimensions.paddingSmall),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier.padding(AppDimensions.paddingSmall)
-            ) {
-
-                //text field entry
-                Row(
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    TextField(
-                        value = searchTextFieldText,
-                        onValueChange = {
-                            onSearchTextUpdate(it)
+            SearchBar(
+                inputField = {
+                    SearchBarDefaults.InputField(
+                        query = query,
+                        onQueryChange = {
+                            query = it
+                            if (it.isEmpty()) {
+                                onClearSearch()
+                            }
                         },
-                        singleLine = true,
-                        label = {
-                            Text("Search for a game!")
+                        placeholder = { Text("Search games") },
+                        onSearch = {
+                            handleSearchRequest(it)
+                            focusManager.clearFocus()
                         },
-                        modifier = Modifier.weight(1f),
+                        expanded = expanded,
+                        onExpandedChange = { expanded = it },
                         trailingIcon = {
-
-                            if (searchTextFieldText.isNotEmpty()) {
+                            if (query.isNotEmpty()) {
                                 IconButton(
-                                    onClick = handleCancelTextInput
+                                    onClick = {
+                                        onClearSearch()
+                                        query = ""
+                                    }
                                 ) {
                                     Icon(
                                         painter = painterResource(Res.drawable.cancel_24px),
@@ -135,63 +117,48 @@ private fun GameSearchScreenContent(
                                     )
                                 }
                             }
+                        }
 
-                        },
-                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                        keyboardActions = KeyboardActions(
-                            onSearch = {
-                                handleSearchButtonRequest()
-                                focusManager.clearFocus()
-                            }
-                        )
                     )
+                },
+                expanded = expanded,
+                onExpandedChange = { expanded = it },
+                modifier = Modifier.align(Alignment.TopCenter),
 
-                    FilledIconButton(
-                        onClick = {
-                            handleSearchButtonRequest()
-                            focusManager.clearFocus()
-                        },
-                        enabled = !uiState.isLoading
-                    ) {
-                        Icon(
-                            painter = painterResource(Res.drawable.search_24px),
-                            contentDescription = "Search"
+            ) {
+
+                StatefulContent(isLoading = results.isLoading, error = results.error) {
+                    if (results.data.isEmpty() && uiState.submittedQuery.isNotEmpty()) {
+                        Text(
+                            text = "No games found for “${uiState.submittedQuery}”",
+                            modifier = Modifier.padding(AppDimensions.paddingSmall)
                         )
-                    }
-
-                }
-
-                StatefulContent(
-                    uiState.isLoading,
-                    uiState.error
-                ) {
-                    LazyColumn(
-                        state = listState,
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .nestedScroll(nestedScrollConnection),
-                        verticalArrangement = Arrangement.spacedBy(AppDimensions.paddingSmall),
-                    ) {
-                        items(
-                            items = uiState.data,
-                            key = { it.id.toString() }
-                        ) { game ->
-                            GameSearchCard(
-                                game.name,
-                                game.summary,
-                                imageURI = game.coverURL,
-                                Modifier.fillMaxWidth()
-                                    .clickable(onClick = {
-                                        handleGameSelection(game.id.toString())
-                                    })
-                            )
+                    } else {
+                        LazyColumn(
+                            state = listState,
+                            modifier = Modifier.fillMaxSize(),
+                            verticalArrangement = Arrangement.spacedBy(AppDimensions.paddingSmall),
+                        ) {
+                            items(
+                                items = results.data,
+                                key = { it.id.toString() }
+                            ) { game ->
+                                GameSearchCard(
+                                    game.name,
+                                    game.summary,
+                                    imageURI = game.coverURL,
+                                    Modifier.fillMaxWidth()
+                                        .clickable(onClick = {
+                                            handleGameSelection(game.id.toString())
+                                            query = game.name
+                                            expanded = false
+                                        })
+                                )
+                            }
                         }
                     }
                 }
-
             }
-
-
         }
     }
 }
@@ -200,36 +167,11 @@ private fun GameSearchScreenContent(
 @Composable
 private fun GameSearchScreenPreview() {
     GameSearchScreenContent(
-        searchTextFieldText = "test",
-        uiState = BasicListUIState<GameSearchObject>(
-            data = listOf(
-                GameSearchObject(
-                    id = 212UL,
-                    name = "test",
-                    coverURL = "",
-                    summary = "summary"
-                )
+        uiState = GameSearchUiState(
+            submittedQuery = "test",
+            results = BasicListUIState(
+                data = listOf(GameSearchObject(id = 212UL, name = "test", coverURL = "", summary = "summary"))
             )
-        )
-    )
-}
-
-@PreviewScreenSizes
-@Composable
-private fun GameSearchScreenErrorPreview() {
-    GameSearchScreenContent(
-        uiState = BasicListUIState<GameSearchObject>(
-            error = "test"
-        )
-    )
-}
-
-@PreviewScreenSizes
-@Composable
-private fun GameSearchLoadingPreview() {
-    GameSearchScreenContent(
-        uiState = BasicListUIState<GameSearchObject>(
-            isLoading = true
         )
     )
 }

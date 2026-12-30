@@ -7,71 +7,52 @@ import com.x3vo.backlogtrackr.network.utils.Resource
 import com.x3vo.backlogtrackr.ui.common.components.BasicListUIState
 import com.x3vo.backlogtrackr.domain.model.GameSearchObject
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
+
+data class GameSearchUiState(
+    val submittedQuery: String = "",
+    val results: BasicListUIState<GameSearchObject> = BasicListUIState()
+)
 
 class GameSearchViewModel(
     private val backlogAPIRepository: BacklogAPIRepository
-): ViewModel() {
+) : ViewModel() {
+    private val _uiState = MutableStateFlow(GameSearchUiState())
+    val uiState = _uiState.asStateFlow()
+    private var searchJob: Job? = null
 
-    private val _uiState = MutableStateFlow(BasicListUIState<GameSearchObject>())
-    val uiState: StateFlow<BasicListUIState<GameSearchObject>> = _uiState.asStateFlow()
-
-
-    private val _searchKeyword = MutableStateFlow("")
-    val searchKeyword = _searchKeyword.asStateFlow()
-
-    fun updateSearchKeyword (newSearchTerm: String) {
-        _searchKeyword.update {
-            newSearchTerm
-        }
+    fun clearSearch () {
+        searchJob?.cancel()
+        _uiState.value = GameSearchUiState()
     }
 
-    fun handleSearchButtonRequest() {
-         handleGameSearchRequest(_searchKeyword.value)
-    }
+    fun handleSearchRequest(searchTerm: String) {
+        val query = searchTerm.trim()
+        if (query.isEmpty()) return
 
-    fun handleGameSearchRequest(gameName: String) {
-        viewModelScope.launch {
-            println("GameSearchViewModel: Starting search for $gameName")
-            _uiState.update { it.copy(isLoading = true) }
-
-            val response = backlogAPIRepository.gameSearchByName(gameName)
-
-            _uiState.update {
-                when(response) {
-                    is Resource.Success -> {
-                        println("GameSearchViewModel: Success response with ${response.data.size} items")
-
-                        if (response.data.isEmpty()) {
-                            BasicListUIState(isLoading = false, error = "There was no game data found for this search query")
-                        } else {
-                            BasicListUIState<GameSearchObject>(
-                                isLoading = false,
-                                data = response.data.map {
-                                    GameSearchObject(
-                                        id = it.id,
-                                        name = it.name,
-                                        coverURL = it.cover?.url ?: "",
-                                        summary = it.summary ?: "No Summary Available"
-                                    )
-                                }
-                            )
-                        }
+        searchJob?.cancel()
+        _uiState.value = GameSearchUiState(query, BasicListUIState(isLoading = true))
+        searchJob = viewModelScope.launch {
+            val response = backlogAPIRepository.gameSearchByName(query)
+            ensureActive()
+            val results: BasicListUIState<GameSearchObject> = when (response) {
+                is Resource.Success -> BasicListUIState(
+                    data = response.data.map { game ->
+                        GameSearchObject(
+                            id = game.id,
+                            name = game.name,
+                            coverURL = game.cover?.url ?: "",
+                            summary = game.summary ?: "No Summary Available"
+                        )
                     }
-                    is Resource.Error ->  {
-                        println("GameSearchViewModel: Error: ${response.message}")
-                        BasicListUIState(error = response.message)
-                    }
-                    is Resource.Loading -> {
-                        BasicListUIState(isLoading = true)
-                    }
-                }
+                )
+                is Resource.Error -> BasicListUIState(error = response.message)
+                Resource.Loading -> BasicListUIState(isLoading = true)
             }
+            _uiState.value = GameSearchUiState(query, results)
         }
     }
-
 }
-
