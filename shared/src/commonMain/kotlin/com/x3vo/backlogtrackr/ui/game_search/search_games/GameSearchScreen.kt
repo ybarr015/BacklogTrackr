@@ -46,6 +46,7 @@ fun GameSearchScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     GameSearchScreenContent(
         uiState = uiState,
+        updateSearchQuery = viewModel::onQueryChange,
         handleSearchRequest = viewModel::handleSearchRequest,
         onClearSearch = viewModel::clearSearch,
         handleGameSelection = handleGameSelection,
@@ -57,7 +58,8 @@ fun GameSearchScreen(
 @Composable
 private fun GameSearchScreenContent(
     uiState: GameSearchUiState,
-    handleSearchRequest: (String) -> Unit = {},
+    updateSearchQuery: (String) -> Unit = {},
+    handleSearchRequest: () -> Unit = {},
     handleGameSelection: (String) -> Unit = {},
     onClearSearch: () -> Unit = {},
     modifier: Modifier = Modifier
@@ -65,7 +67,6 @@ private fun GameSearchScreenContent(
     val focusManager = LocalFocusManager.current
     val listState = rememberLazyListState()
     var expanded by rememberSaveable { mutableStateOf(false) }
-    var query by rememberSaveable { mutableStateOf(uiState.submittedQuery) }
     val results = uiState.results
 
     LaunchedEffect(results.isLoading) {
@@ -89,26 +90,26 @@ private fun GameSearchScreenContent(
             SearchBar(
                 inputField = {
                     SearchBarDefaults.InputField(
-                        query = query,
+                        query = uiState.searchQuery,
                         onQueryChange = {
-                            query = it
                             if (it.isEmpty()) {
                                 onClearSearch()
+                            } else {
+                                updateSearchQuery(it)
                             }
                         },
                         placeholder = { Text("Search games") },
                         onSearch = {
-                            handleSearchRequest(it)
+                            handleSearchRequest()
                             focusManager.clearFocus()
                         },
                         expanded = expanded,
                         onExpandedChange = { expanded = it },
                         trailingIcon = {
-                            if (query.isNotEmpty()) {
+                            if (uiState.searchQuery.isNotEmpty()) {
                                 IconButton(
                                     onClick = {
                                         onClearSearch()
-                                        query = ""
                                     }
                                 ) {
                                     Icon(
@@ -128,9 +129,9 @@ private fun GameSearchScreenContent(
             ) {
 
                 StatefulContent(isLoading = results.isLoading, error = results.error) {
-                    if (results.data.isEmpty() && uiState.submittedQuery.isNotEmpty()) {
+                    if (results.data.isEmpty() && uiState.hasSearched) {
                         Text(
-                            text = "No games found for “${uiState.submittedQuery}”",
+                            text = "No games found for “${uiState.searchQuery}”",
                             modifier = Modifier.padding(AppDimensions.paddingSmall)
                         )
                     } else {
@@ -150,7 +151,6 @@ private fun GameSearchScreenContent(
                                     Modifier.fillMaxWidth()
                                         .clickable(onClick = {
                                             handleGameSelection(game.id.toString())
-                                            query = game.name
                                             expanded = false
                                         })
                                 )
@@ -168,7 +168,7 @@ private fun GameSearchScreenContent(
 private fun GameSearchScreenPreview() {
     GameSearchScreenContent(
         uiState = GameSearchUiState(
-            submittedQuery = "test",
+            searchQuery = "test",
             results = BasicListUIState(
                 data = listOf(GameSearchObject(id = 212UL, name = "test", coverURL = "", summary = "summary"))
             )
