@@ -19,14 +19,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.tooling.preview.PreviewScreenSizes
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.paging.LoadState
+import androidx.paging.PagingData
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemKey
@@ -37,6 +40,7 @@ import com.x3vo.backlogtrackr.ui.common.components.GameSearchCard
 import com.x3vo.backlogtrackr.ui.common.screen.ScreenWithBackNav
 import com.x3vo.backlogtrackr.ui.common.screen.StatefulContent
 import com.x3vo.backlogtrackr.utils.AppDimensions
+import kotlinx.coroutines.flow.MutableStateFlow
 import org.jetbrains.compose.resources.painterResource
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -198,15 +202,29 @@ private fun GameSearchScreenContent(
     }
 }
 
-//@PreviewScreenSizes
-//@Composable
-//private fun GameSearchScreenPreview() {
-//    GameSearchScreenContent(
-//        uiState = GameSearchUiState(
-//            searchQuery = "test",
-//            results = BasicListUIState(
-//                data = listOf(GameSearchObject(id = 212UL, name = "test", coverURL = "", summary = "summary"))
-//            )
-//        )
-//    )
-//}
+@PreviewScreenSizes
+@Composable
+private fun GameSearchScreenPreview() {
+    val games = remember {
+        val samples = listOf(
+            GameSearchObject(
+                id = 1UL,
+                name = "Super Mario Odyssey",
+                coverURL = "",
+                summary = "Explore new kingdoms and collect Power Moons with Cappy."
+            ),
+            GameSearchObject(
+                id = 2UL,
+                name = "Mario Kart 8 Deluxe",
+                coverURL = "",
+                summary = "Race friends on tracks across the Mushroom Kingdom."
+            )
+        )
+        MutableStateFlow(PagingData.from(samples))
+    }
+
+    GameSearchScreenContent(
+        uiState = GameSearchUiState(searchQuery = "Mario"),
+        searchResults = games.collectAsLazyPagingItems()
+    )
+}
