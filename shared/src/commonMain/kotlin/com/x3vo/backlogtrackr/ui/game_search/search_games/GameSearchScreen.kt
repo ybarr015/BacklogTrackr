@@ -7,8 +7,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -19,21 +19,28 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.tooling.preview.PreviewScreenSizes
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.paging.LoadState
+import androidx.paging.PagingData
+import androidx.paging.compose.LazyPagingItems
+import androidx.paging.compose.collectAsLazyPagingItems
+import androidx.paging.compose.itemKey
 import backlogtrackr.shared.generated.resources.Res
 import backlogtrackr.shared.generated.resources.cancel_24px
-import com.x3vo.backlogtrackr.ui.common.components.BasicListUIState
+import com.x3vo.backlogtrackr.domain.model.GameSearchObject
 import com.x3vo.backlogtrackr.ui.common.components.GameSearchCard
 import com.x3vo.backlogtrackr.ui.common.screen.ScreenWithBackNav
 import com.x3vo.backlogtrackr.ui.common.screen.StatefulContent
-import com.x3vo.backlogtrackr.domain.model.GameSearchObject
 import com.x3vo.backlogtrackr.utils.AppDimensions
+import kotlinx.coroutines.flow.MutableStateFlow
 import org.jetbrains.compose.resources.painterResource
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -44,8 +51,10 @@ fun GameSearchScreen(
     modifier: Modifier = Modifier
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val searchResults = viewModel.searchResults.collectAsLazyPagingItems()
     GameSearchScreenContent(
         uiState = uiState,
+        searchResults = searchResults,
         updateSearchQuery = viewModel::onQueryChange,
         handleSearchRequest = viewModel::handleSearchRequest,
         onClearSearch = viewModel::clearSearch,
@@ -58,6 +67,7 @@ fun GameSearchScreen(
 @Composable
 private fun GameSearchScreenContent(
     uiState: GameSearchUiState,
+    searchResults: LazyPagingItems<GameSearchObject>,
     updateSearchQuery: (String) -> Unit = {},
     handleSearchRequest: () -> Unit = {},
     handleGameSelection: (String) -> Unit = {},
@@ -67,10 +77,15 @@ private fun GameSearchScreenContent(
     val focusManager = LocalFocusManager.current
     val listState = rememberLazyListState()
     var expanded by rememberSaveable { mutableStateOf(false) }
-    val results = uiState.results
 
-    LaunchedEffect(results.isLoading) {
-        if (results.isLoading) listState.requestScrollToItem(0)
+    val refreshState = searchResults.loadState.refresh
+    val isLoading = refreshState is LoadState.Loading
+    val error = (refreshState as? LoadState.Error)?.error?.message
+
+    val appendState = searchResults.loadState.append
+
+    LaunchedEffect(isLoading) {
+        if (isLoading) listState.requestScrollToItem(0)
     }
 
     LaunchedEffect(listState.isScrollInProgress) {
@@ -100,7 +115,11 @@ private fun GameSearchScreenContent(
                         },
                         placeholder = { Text("Search games") },
                         onSearch = {
-                            handleSearchRequest()
+                            if(refreshState is LoadState.Error) {
+                                searchResults.retry()
+                            } else {
+                                handleSearchRequest()
+                            }
                             focusManager.clearFocus()
                         },
                         expanded = expanded,
@@ -128,8 +147,12 @@ private fun GameSearchScreenContent(
 
             ) {
 
-                StatefulContent(isLoading = results.isLoading, error = results.error) {
-                    if (results.data.isEmpty() && uiState.hasSearched) {
+                StatefulContent(isLoading = isLoading, error = error) {
+                    if ( uiState.searchQuery.isNotBlank() &&
+                        refreshState is LoadState.NotLoading &&
+                        searchResults.itemCount == 0 &&
+                        searchResults.loadState.append.endOfPaginationReached
+                    ) {
                         Text(
                             text = "No games found for “${uiState.searchQuery}”",
                             modifier = Modifier.padding(AppDimensions.paddingSmall)
@@ -141,19 +164,35 @@ private fun GameSearchScreenContent(
                             verticalArrangement = Arrangement.spacedBy(AppDimensions.paddingSmall),
                         ) {
                             items(
-                                items = results.data,
-                                key = { it.id.toString() }
-                            ) { game ->
-                                GameSearchCard(
-                                    game.name,
-                                    game.summary,
-                                    imageURI = game.coverURL,
-                                    Modifier.fillMaxWidth()
-                                        .clickable(onClick = {
-                                            handleGameSelection(game.id.toString())
-                                            expanded = false
-                                        })
-                                )
+                                count = searchResults.itemCount,
+                                key = searchResults.itemKey { it.id.toString() }
+                            ) { index ->
+                                val game = searchResults[index]
+                                if (game != null) {
+                                    GameSearchCard(
+                                        game.name,
+                                        game.summary,
+                                        imageURI = game.coverURL,
+                                        Modifier.fillMaxWidth()
+                                            .clickable(onClick = {
+                                                handleGameSelection(game.id.toString())
+                                                expanded = false
+                                            })
+                                    )
+                                }
+
+                            }
+                            if (appendState is LoadState.Loading) {
+                                item {
+                                    Box(
+                                        modifier = Modifier.fillMaxWidth()
+                                            .padding(16.dp),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        CircularProgressIndicator()
+
+                                    }
+                                }
                             }
                         }
                     }
@@ -166,12 +205,26 @@ private fun GameSearchScreenContent(
 @PreviewScreenSizes
 @Composable
 private fun GameSearchScreenPreview() {
-    GameSearchScreenContent(
-        uiState = GameSearchUiState(
-            searchQuery = "test",
-            results = BasicListUIState(
-                data = listOf(GameSearchObject(id = 212UL, name = "test", coverURL = "", summary = "summary"))
+    val games = remember {
+        val samples = listOf(
+            GameSearchObject(
+                id = 1UL,
+                name = "Super Mario Odyssey",
+                coverURL = "",
+                summary = "Explore new kingdoms and collect Power Moons with Cappy."
+            ),
+            GameSearchObject(
+                id = 2UL,
+                name = "Mario Kart 8 Deluxe",
+                coverURL = "",
+                summary = "Race friends on tracks across the Mushroom Kingdom."
             )
         )
+        MutableStateFlow(PagingData.from(samples))
+    }
+
+    GameSearchScreenContent(
+        uiState = GameSearchUiState(searchQuery = "Mario"),
+        searchResults = games.collectAsLazyPagingItems()
     )
 }
