@@ -142,6 +142,9 @@ kotlin {
 
                 //reorderable
                 implementation(libs.reorderable)
+
+                //paging
+                implementation(libs.androidx.paging.compose)
             }
         }
         commonTest.dependencies {

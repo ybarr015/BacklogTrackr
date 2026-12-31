@@ -1,6 +1,7 @@
 package com.x3vo.backlogtrackr.network.utils
 
 import io.ktor.client.plugins.ClientRequestException
+import kotlinx.coroutines.CancellationException
 import kotlinx.io.IOException
 
 //generic resource return type, template T is the data that will be part of success object
@@ -22,7 +23,11 @@ suspend fun <T> safeApiCall(apiRequest: suspend () -> T): Resource<T> {
         //try the api call and if successful set the resulting data type as the template type for the ApiResource
         val apiResult = apiRequest.invoke()
         return Resource.Success(apiResult)
-    } catch (e: ClientRequestException) { //otherwise catch some exception and use error message for Api Resource
+    }
+    catch (e: CancellationException) { //allows this coroutine cancellations to propagate through
+        throw e
+    }
+    catch (e: ClientRequestException) { //otherwise catch some exception and use error message for Api Resource
         val responseCode = e.response.status.value
         val message = when(responseCode) {
             401 -> "Expired Token"
